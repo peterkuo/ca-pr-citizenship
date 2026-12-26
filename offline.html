@@ -1,0 +1,1940 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Canada PR residency obligation (730 days) and citizenship physical presence (1,095 days with 0.5x pre-PR credit) calculator — 100% offline and private.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Canada PR &amp; Citizenship Days">
+  <meta property="og:description" content="Track rolling 5-year Canadian PR (730d) and Citizenship (1,095d) physical presence completely offline on your device.">
+  <title>Canada PR &amp; Citizenship Days</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --ink-soft: #59665c;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --warn: #8b5a2b;
+  --danger: #943d2c;
+  --line: #dedcd2;
+  --control: #e8e5da;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 60px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 56rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+#version {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  user-select: text;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: var(--control);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+button:not(:disabled):active {
+  filter: brightness(0.92);
+}
+
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+}
+
+.scope-line {
+  margin: -4px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.card-head h2, .section-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--control);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.pill[data-state="ok"] { background: #dce9e1; color: #214534; }
+.pill[data-state="warn"] { background: #f2e5cf; color: #6a4217; }
+.pill[data-state="bad"] { background: #f4ded9; color: #7b2d1f; }
+
+.metric-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.metric-row output {
+  font-size: clamp(2rem, 5vw, 2.65rem);
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-row .target {
+  font-size: 0.96rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--control);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
+.meter-fill[data-state="warn"] { background: var(--warn); }
+.meter-fill[data-state="bad"] { background: var(--danger); }
+
+.detail {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.detail + .detail {
+  margin-top: 4px;
+}
+
+.detail-muted {
+  color: var(--ink-soft);
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #ece9df;
+  color: var(--ink-soft);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.dates-card, .trips-card {
+  display: grid;
+  gap: 12px;
+}
+
+.dates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.field > span, .field > label {
+  font-weight: 550;
+  color: var(--ink);
+}
+
+input[type="date"], input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+input:disabled {
+  background: #f0eee7;
+  color: var(--ink-soft);
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.asof-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.asof-row input {
+  flex: 1;
+}
+
+.trips-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.trips-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--control);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.trips-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.btn-secondary {
+  background: var(--control);
+  color: var(--ink);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--danger);
+}
+
+.btn-compact {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.88rem;
+}
+
+.trip-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1.2fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #faf8f2;
+  font-size: 0.88rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.check-field input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.inline-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4ded9;
+  color: #7b2d1f;
+  font-size: 0.86rem;
+}
+
+.rule-hint, .empty-state {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.trip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.trip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #faf8f2;
+}
+
+.trip-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trip-dates {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-note {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.trip-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.trip-days {
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+dialog {
+  color: inherit;
+  width: min(94vw, 34rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: #262d294d;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+dialog h2 { margin: 0; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+dialog p { margin: 0.3rem 0 0.7rem; font-size: 0.94rem; line-height: 1.5; }
+
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.guide-body {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 6px;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid #d3d3c9;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  margin-top: 1rem;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--control);
+  overflow-wrap: anywhere;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.94rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--control);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#toastAction {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #4e6d5d;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+#toastAction[hidden] { display: none; }
+
+@media (max-width: 780px) {
+  .summary-grid, .dates-grid {
+    grid-template-columns: 1fr;
+  }
+  .trip-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .note-field, #addTrip {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 460px) {
+  .trip-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main data-region="CA">
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr" data-text="appTitle">Canada PR &amp; Citizenship Days</strong>
+        <small id="version" dir="ltr"></small>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <p class="scope-line" data-text="scopeLine">Canada (IRCC) · 100% on-device · Travel history never leaves your device</p>
+
+    <section class="summary-grid" aria-label="Presence summary">
+      <article class="card metric-card" id="prCard">
+        <div class="card-head">
+          <h2 data-text="prHeading">PR Residency Obligation</h2>
+          <span class="pill" id="prStatus" data-state="neutral">Set PR date</span>
+        </div>
+        <div class="metric-row" dir="ltr">
+          <output id="prDays">—</output>
+          <span class="target" data-text="prTarget">/ 730 d</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="prBar" class="meter-fill"></div></div>
+        <p class="detail" id="prDetail1"></p>
+        <p class="detail detail-muted" id="prDetail2"></p>
+      </article>
+
+      <article class="card metric-card" id="citCard">
+        <div class="card-head">
+          <h2 data-text="citHeading">Citizenship Physical Presence</h2>
+          <span class="pill" id="citStatus" data-state="neutral">Set PR date</span>
+        </div>
+        <div class="metric-row" dir="ltr">
+          <output id="citDays">—</output>
+          <span class="target" data-text="citTarget">/ 1,095 d</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="citBar" class="meter-fill"></div></div>
+        <p class="detail" id="citDetail1"></p>
+        <p class="detail detail-muted" id="citDetail2"></p>
+      </article>
+    </section>
+
+    <p class="disclaimer" data-text="disclaimer">For local estimation only — not legal or immigration advice. Based on IRPA s. 28 (730-day PR obligation) and Citizenship Act s. 5(1)(c) (1,095-day physical presence).</p>
+
+    <section class="card dates-card" aria-labelledby="datesHeading">
+      <h2 id="datesHeading" class="section-title" data-text="datesHeading">Key dates</h2>
+      <div class="dates-grid">
+        <label class="field">
+          <span data-text="prDateLabel">PR landing date</span>
+          <input id="prDate" type="date">
+        </label>
+        <label class="field">
+          <span data-text="prePrDateLabel">Pre-PR status start (optional)</span>
+          <input id="prePrDate" type="date">
+          <small class="hint" data-text="prePrHint">Temporary resident / protected person start in Canada (0.5× credit, max 365 d)</small>
+        </label>
+        <div class="field">
+          <label for="asOfDate" data-text="asOfDateLabel">As-of date</label>
+          <div class="asof-row">
+            <input id="asOfDate" type="date">
+            <button id="resetToday" type="button" class="btn-secondary btn-compact" data-text="todayBtn">Today</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card trips-card" aria-labelledby="tripsHeading">
+      <div class="trips-header">
+        <div class="trips-title-wrap">
+          <h2 id="tripsHeading" class="section-title" data-text="tripsHeading">Trips outside Canada</h2>
+          <span id="tripCount" class="count-badge" dir="ltr">0</span>
+        </div>
+        <div class="trips-tools">
+          <button id="loadSample" type="button" class="btn-secondary btn-compact" data-text="loadSample">Load example</button>
+          <button id="exportCsv" type="button" class="btn-secondary btn-compact" data-text="exportCsv">Export CSV</button>
+          <button id="clearAll" type="button" class="btn-danger-ghost btn-compact" data-text="clearAll">Clear all</button>
+        </div>
+      </div>
+
+      <form id="tripForm" class="trip-form" novalidate>
+        <label class="field">
+          <span data-text="departLabel">Departed Canada</span>
+          <input id="tripDepart" type="date" required>
+        </label>
+        <label class="field">
+          <span data-text="returnLabel">Returned to Canada</span>
+          <input id="tripReturn" type="date">
+        </label>
+        <label class="check-field">
+          <input id="tripOngoing" type="checkbox">
+          <span data-text="ongoingLabel">Still abroad</span>
+        </label>
+        <label class="field note-field">
+          <span data-text="noteLabel">Note (optional)</span>
+          <input id="tripNote" type="text" maxlength="60" placeholder="e.g. Seattle weekend, family visit">
+        </label>
+        <button id="addTrip" type="submit" class="btn-primary" data-text="addTrip">Add trip</button>
+      </form>
+
+      <p id="tripError" class="inline-error" role="alert" hidden></p>
+      <p class="rule-hint" data-text="ruleHint">IRCC rule: both departure and return days count as days in Canada. Overlapping trips are merged automatically.</p>
+
+      <ul id="tripList" class="trip-list"></ul>
+      <p id="emptyTrips" class="empty-state" data-text="emptyTrips">No trips recorded — assuming continuous physical presence in Canada since your start date.</p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-actions">
+      <button id="shareTool" type="button" class="btn-secondary" data-text="shareTool">Share this tool</button>
+      <button id="backupJson" type="button" class="btn-secondary" data-text="backupJson">Backup JSON</button>
+      <button id="restoreJson" type="button" class="btn-secondary" data-text="restoreJson">Restore JSON</button>
+      <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">How IRCC rules are applied</h3>
+      <p data-text="guidePr"></p>
+      <p data-text="guideCit"></p>
+      <p data-text="guideTravel"></p>
+      <p data-text="guidePrivacy"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-pr-citizenship&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English (CA)",
+    "appTitle": "Canada PR & Citizenship Days",
+    "scopeLine": "Canada (IRCC) · 100% on-device · Travel history never leaves your device",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "prHeading": "PR Residency Obligation",
+    "prTarget": "/ 730 d",
+    "citHeading": "Citizenship Physical Presence",
+    "citTarget": "/ 1,095 d",
+    "statusNeedsPr": "Set PR date",
+    "statusNotPrYet": "Future PR date",
+    "statusMet": "Met (730+)",
+    "statusOnTrack": "On track",
+    "statusAtRisk": "Tight buffer",
+    "statusBelow": "Below 730",
+    "statusEligible": "Eligible (1,095+)",
+    "statusInProgress": "In progress",
+    "disclaimer": "For local estimation only — not legal or immigration advice. Based on IRPA s. 28 (730-day PR obligation) and Citizenship Act s. 5(1)(c) (1,095-day physical presence).",
+    "datesHeading": "Key dates",
+    "prDateLabel": "PR landing date",
+    "prePrDateLabel": "Pre-PR status start (optional)",
+    "prePrHint": "Temporary resident / protected person start in Canada (0.5× credit, max 365 d)",
+    "asOfDateLabel": "As-of date",
+    "todayBtn": "Today",
+    "tripsHeading": "Trips outside Canada",
+    "loadSample": "Load example",
+    "exportCsv": "Export CSV",
+    "clearAll": "Clear all",
+    "departLabel": "Departed Canada",
+    "returnLabel": "Returned to Canada",
+    "ongoingLabel": "Still abroad",
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "e.g. Seattle weekend, family visit",
+    "addTrip": "Add trip",
+    "ruleHint": "IRCC rule: both departure and return days count as days in Canada. Overlapping trips are merged automatically.",
+    "emptyTrips": "No trips recorded — assuming continuous physical presence in Canada since your start date.",
+    "removeTrip": "Remove",
+    "undo": "Undo",
+    "shareTool": "Share this tool",
+    "backupJson": "Backup JSON",
+    "restoreJson": "Restore JSON",
+    "guideTitle": "How IRCC rules are applied",
+    "guidePr": "PR Residency Obligation (730 days): Under IRPA s. 28, permanent residents need at least 730 days in Canada in any rolling 5-year window. If you have been a PR for under 5 years, you remain compliant as long as you can still reach 730 days before your 5th PR anniversary.",
+    "guideCit": "Citizenship Physical Presence (1,095 days): Under Citizenship Act s. 5(1)(c) (effective Oct 11, 2017), applicants need 1,095 days within the 5 years immediately before the signing date. Valid pre-PR days in Canada count at 0.5× up to 365 days max.",
+    "guideTravel": "Departure & return days: Both the day you leave Canada and the day you return count as days in Canada (0 full days absent for same-day or 1-night trips). Overlapping trips are merged automatically so no absent day is double-counted.",
+    "guidePrivacy": "Privacy & disclaimer: All dates and trips stay strictly in this browser. For local estimation only — verify official counts with IRCC before applying."
+  },
+  "fr": {
+    "name": "Français (CA)",
+    "appTitle": "Jours RP et citoyenneté (CA)",
+    "scopeLine": "Canada (IRCC) · 100 % sur l’appareil · Vos voyages restent privés",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version figée dans un nouvel onglet avec des réglages séparés ou téléchargez son fichier HTML. Votre application actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Afficher toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Connectez-vous à Internet et rouvrez l’historique pour réessayer.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮ et choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le HTML hors ligne",
+    "browserUpdates": "Votre navigateur vérifie les mises à jour à l’ouverture de cette page.",
+    "updates": "Pour mettre à jour l’application installée, sélectionnez « Vérifier les mises à jour et installer ». La nouvelle version s’appliquera au prochain lancement.",
+    "downloadHelp": "Enregistre la version actuelle en fichier HTML hors ligne. Cela ne met pas à jour l’application installée.",
+    "fixedVersion": "Ce fichier HTML ne se met jamais à jour tout seul, même en ligne. Téléchargez-le de nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne évoque Taïwan. Si ces petits outils vous simplifient la journée, j’espère qu’ils vous feront un peu plus aimer Taïwan.",
+    "feedback": "Signaler un bug / suggestion / souhait",
+    "clear": "Effacer",
+    "checkUpdate": "Vérifier les mises à jour et installer",
+    "checking": "Vérification…",
+    "latest": "Déjà à jour.",
+    "updated": "Mise à jour enregistrée. Elle s’appliquera au prochain lancement.",
+    "updateFailed": "Échec de la mise à jour. Réessayez en ligne.",
+    "prHeading": "Obligation de résidence (RP)",
+    "prTarget": "/ 730 j",
+    "citHeading": "Présence effective (Citoyenneté)",
+    "citTarget": "/ 1 095 j",
+    "statusNeedsPr": "Indiquer la date RP",
+    "statusNotPrYet": "Date RP future",
+    "statusMet": "Atteint (730+)",
+    "statusOnTrack": "En bonne voie",
+    "statusAtRisk": "Marge réduite",
+    "statusBelow": "Sous 730 j",
+    "statusEligible": "Admissible (1 095+)",
+    "statusInProgress": "En cours",
+    "disclaimer": "Estimation locale uniquement — ne constitue pas un avis juridique ou en immigration. Fondé sur la LIPR art. 28 (730 jours RP) et la Loi sur la citoyenneté art. 5(1)c) (1 095 jours).",
+    "datesHeading": "Dates clés",
+    "prDateLabel": "Date d’établissement (RP)",
+    "prePrDateLabel": "Début statut pré-RP (optionnel)",
+    "prePrHint": "Résident temporaire / personne protégée au Canada (crédit 0,5×, max 365 j)",
+    "asOfDateLabel": "Date de référence",
+    "todayBtn": "Aujourd’hui",
+    "tripsHeading": "Séjours hors du Canada",
+    "loadSample": "Charger un exemple",
+    "exportCsv": "Exporter CSV",
+    "clearAll": "Tout effacer",
+    "departLabel": "Départ du Canada",
+    "returnLabel": "Retour au Canada",
+    "ongoingLabel": "Toujours à l’étranger",
+    "noteLabel": "Note (optionnelle)",
+    "notePlaceholder": "ex. week-end à Seattle, famille",
+    "addTrip": "Ajouter un séjour",
+    "ruleHint": "Règle d’IRCC : les jours de départ et de retour comptent comme des jours au Canada. Les séjours qui se chevauchent sont fusionnés automatiquement.",
+    "emptyTrips": "Aucun séjour enregistré — présence continue au Canada supposée depuis votre date de début.",
+    "removeTrip": "Supprimer",
+    "undo": "Annuler",
+    "shareTool": "Partager cet outil",
+    "backupJson": "Sauvegarder JSON",
+    "restoreJson": "Restaurer JSON",
+    "guideTitle": "Méthode de calcul IRCC",
+    "guidePr": "Obligation de résidence RP (730 jours) : selon la LIPR art. 28, un résident permanent doit cumuler au moins 730 jours au Canada sur toute période mobile de 5 ans (ou pouvoir les atteindre d’ici son 5e anniversaire de RP).",
+    "guideCit": "Présence effective pour la citoyenneté (1 095 jours) : selon la Loi sur la citoyenneté art. 5(1)c), 1 095 jours sont requis dans les 5 ans précédant la demande. Chaque jour admissible avant la RP compte pour 0,5 jour (max 365 j).",
+    "guideTravel": "Jours de départ et de retour : le jour du départ et le jour du retour comptent comme des jours au Canada (0 jour d’absence pour un aller-retour le jour même ou d’une nuit). Les chevauchements sont fusionnés automatiquement.",
+    "guidePrivacy": "Confidentialité et avis : toutes vos données restent dans ce navigateur. Estimation locale uniquement — vérifiez avec la calculatrice officielle d’IRCC avant de déposer une demande."
+  }
+};
+
+function matchLanguage(value) {
+  if (!value) return null;
+  const code = String(value).trim().toLowerCase().replaceAll('_', '-');
+  if (code === 'auto') return null;
+  if (code === 'fr' || code.startsWith('fr-')) return 'fr';
+  if (code === 'en' || code.startsWith('en-')) return 'en';
+  return null;
+}
+
+function detectLanguage(list, fallback) {
+  const first = Array.isArray(list) && list.length ? list[0] : fallback;
+  return matchLanguage(first) || 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+// Pure IRCC PR Residency Obligation (IRPA s. 28) & Citizenship Physical Presence (s. 5(1)(c)) engine.
+// Works identically in browser (global CaCalc) and Node tests (CommonJS / vm).
+(function (root) {
+  'use strict';
+
+  const MS_PER_DAY = 86400000;
+  const PR_TARGET_DAYS = 730;
+  const CITIZENSHIP_TARGET_DAYS = 1095;
+  const PRE_PR_MAX_CREDIT = 365;
+  const PRE_PR_WEIGHT = 0.5;
+  const MAX_SIMULATION_DAYS = 2200; // ~6 years forward projection
+
+  function daysInMonth(year, month) {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }
+
+  /** Parse YYYY-MM-DD strictly into integer UTC day index, or null if invalid. */
+  function parseIsoDate(str) {
+    if (typeof str !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null;
+    return Math.floor(Date.UTC(y, mo - 1, d) / MS_PER_DAY);
+  }
+
+  /** Convert integer UTC day index back to YYYY-MM-DD. */
+  function formatIsoDate(dayNum) {
+    if (!Number.isInteger(dayNum)) return '';
+    const dt = new Date(dayNum * MS_PER_DAY);
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dt.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  /** Get local calendar date today as YYYY-MM-DD. */
+  function todayIsoDate(now = new Date()) {
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  /** Shift integer day index by calendar years, clamping Feb 29 -> Feb 28 on non-leap years. */
+  function addYearsDay(dayNum, deltaYears) {
+    const dt = new Date(dayNum * MS_PER_DAY);
+    const y = dt.getUTCFullYear() + deltaYears;
+    const mo = dt.getUTCMonth() + 1;
+    const d = Math.min(dt.getUTCDate(), daysInMonth(y, mo));
+    return Math.floor(Date.UTC(y, mo - 1, d) / MS_PER_DAY);
+  }
+
+  /**
+   * Compute full absent calendar days [start, end] (inclusive) for one trip.
+   * IRCC rule: both departure day and return day count as days IN Canada.
+   */
+  function tripAbsenceInterval(trip, asOfDay) {
+    const departDay = parseIsoDate(trip?.depart);
+    if (departDay === null) return null;
+    if (trip.ongoing) {
+      if (asOfDay === null || departDay >= asOfDay) return null;
+      return { start: departDay + 1, end: asOfDay };
+    }
+    const returnDay = parseIsoDate(trip?.return);
+    if (returnDay === null || returnDay < departDay) return null;
+    if (returnDay - departDay <= 1) return null; // same-day or 1-night -> 0 full days outside Canada
+    return { start: departDay + 1, end: returnDay - 1 };
+  }
+
+  /** Merge overlapping or adjacent absent day intervals so absent days are never double-counted. */
+  function mergeAbsenceIntervals(trips, asOfDay) {
+    const raw = [];
+    for (const trip of Array.isArray(trips) ? trips : []) {
+      const iv = tripAbsenceInterval(trip, asOfDay);
+      if (iv) raw.push(iv);
+    }
+    raw.sort((a, b) => a.start - b.start || a.end - b.end);
+    const merged = [];
+    for (const iv of raw) {
+      const last = merged[merged.length - 1];
+      if (!last || iv.start > last.end + 1) merged.push({ start: iv.start, end: iv.end });
+      else if (iv.end > last.end) last.end = iv.end;
+    }
+    return merged;
+  }
+
+  /** Count absent days overlapping [rangeStart, rangeEnd] inclusive. */
+  function countAbsentInRange(merged, rangeStart, rangeEnd) {
+    if (rangeStart > rangeEnd) return 0;
+    let total = 0;
+    for (const iv of merged) {
+      if (iv.end < rangeStart) continue;
+      if (iv.start > rangeEnd) break;
+      total += Math.min(iv.end, rangeEnd) - Math.max(iv.start, rangeStart) + 1;
+    }
+    return total;
+  }
+
+  /** Calculate full absent days for display on a single trip entry. */
+  function tripAbsentDays(trip, asOfIso) {
+    const asOfDay = parseIsoDate(asOfIso);
+    const iv = tripAbsenceInterval(trip, asOfDay);
+    return iv ? iv.end - iv.start + 1 : 0;
+  }
+
+  /** Compute PR residency obligation (730 days in 5-year rolling or initial 5-year window). */
+  function computePrStatus(prDay, asOfDay, mergedAbsences) {
+    if (prDay === null) return { status: 'needs-pr-date' };
+    if (asOfDay < prDay) {
+      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: formatIsoDate(asOfDay) };
+    }
+
+    const fiveYearMark = addYearsDay(prDay, 5);
+    const isFivePlus = asOfDay >= fiveYearMark;
+
+    if (isFivePlus) {
+      const winStart = addYearsDay(asOfDay, -5);
+      const winEnd = asOfDay - 1;
+      const windowDays = winEnd - winStart + 1;
+      const absentDays = countAbsentInRange(mergedAbsences, winStart, winEnd);
+      const daysInCanada = windowDays - absentDays;
+      const bufferDays = daysInCanada - PR_TARGET_DAYS;
+      const status = daysInCanada >= PR_TARGET_DAYS ? 'met' : 'below';
+      return {
+        status,
+        mode: 'rolling',
+        daysInCanada,
+        targetDays: PR_TARGET_DAYS,
+        windowStart: formatIsoDate(winStart),
+        windowEnd: formatIsoDate(winEnd),
+        windowDays,
+        absentDays,
+        bufferDays,
+        deficitDays: Math.max(0, PR_TARGET_DAYS - daysInCanada)
+      };
+    }
+
+    const elapsedDays = Math.max(0, asOfDay - prDay);
+    const absentSoFar = countAbsentInRange(mergedAbsences, prDay, asOfDay - 1);
+    const daysInCanada = elapsedDays - absentSoFar;
+    const remainingDays = Math.max(0, fiveYearMark - asOfDay);
+    const futureBookedAbsences = countAbsentInRange(mergedAbsences, asOfDay, fiveYearMark - 1);
+    const maxAchievableIfStay = daysInCanada + remainingDays;
+    const maxAchievablePlanned = maxAchievableIfStay - futureBookedAbsences;
+    const remainingAbsenceAllowance = Math.max(0, maxAchievableIfStay - PR_TARGET_DAYS);
+    const daysNeeded = Math.max(0, PR_TARGET_DAYS - daysInCanada);
+
+    let status;
+    if (daysInCanada >= PR_TARGET_DAYS) status = 'met';
+    else if (maxAchievableIfStay < PR_TARGET_DAYS) status = 'below';
+    else if (remainingAbsenceAllowance < 30 || maxAchievablePlanned < PR_TARGET_DAYS) status = 'at-risk';
+    else status = 'on-track';
+
+    return {
+      status,
+      mode: 'initial',
+      daysInCanada,
+      targetDays: PR_TARGET_DAYS,
+      windowStart: formatIsoDate(prDay),
+      windowEnd: formatIsoDate(fiveYearMark - 1),
+      fiveYearMark: formatIsoDate(fiveYearMark),
+      elapsedDays,
+      remainingDays,
+      absentDays: absentSoFar,
+      maxAchievableIfStay,
+      remainingAbsenceAllowance,
+      daysNeeded
+    };
+  }
+
+  /** Compute citizenship physical presence (1,095 days in 5-year lookback prior to asOfDay). */
+  function computeCitizenshipAt(prDay, prePrDay, asOfDay, mergedAbsences) {
+    const winStart = addYearsDay(asOfDay, -5);
+    const winEnd = asOfDay - 1;
+    const windowDays = winEnd - winStart + 1;
+
+    const postStart = Math.max(winStart, prDay);
+    const postTotal = postStart <= winEnd ? winEnd - postStart + 1 : 0;
+    const postAbsent = postStart <= winEnd ? countAbsentInRange(mergedAbsences, postStart, winEnd) : 0;
+    const postPrDays = postTotal - postAbsent;
+
+    let prePrPhysicalDays = 0;
+    let prePrAbsent = 0;
+    let prePrCredit = 0;
+    if (prePrDay !== null && prePrDay < prDay) {
+      const preStart = Math.max(winStart, prePrDay);
+      const preEnd = Math.min(winEnd, prDay - 1);
+      if (preStart <= preEnd) {
+        const preTotal = preEnd - preStart + 1;
+        prePrAbsent = countAbsentInRange(mergedAbsences, preStart, preEnd);
+        prePrPhysicalDays = preTotal - prePrAbsent;
+        prePrCredit = Math.min(PRE_PR_MAX_CREDIT, prePrPhysicalDays * PRE_PR_WEIGHT);
+      }
+    }
+
+    const totalDays = postPrDays + prePrCredit;
+    return {
+      totalDays,
+      postPrDays,
+      prePrPhysicalDays,
+      prePrCredit,
+      absentDays: postAbsent + prePrAbsent,
+      windowStart: formatIsoDate(winStart),
+      windowEnd: formatIsoDate(winEnd),
+      windowDays
+    };
+  }
+
+  function computeCitizenshipStatus(prDay, prePrDay, asOfDay, trips) {
+    if (prDay === null) return { status: 'needs-pr-date' };
+    if (asOfDay < prDay) {
+      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: formatIsoDate(asOfDay) };
+    }
+
+    const mergedAtAsOf = mergeAbsenceIntervals(trips, asOfDay);
+    const current = computeCitizenshipAt(prDay, prePrDay, asOfDay, mergedAtAsOf);
+    const eligible = current.totalDays >= CITIZENSHIP_TARGET_DAYS;
+
+    let earliestEligibleDate = null;
+    let daysUntilEligible = 0;
+    if (eligible) {
+      earliestEligibleDate = formatIsoDate(asOfDay);
+    } else {
+      // Ongoing trips shouldn't block future projection once user returns today, or assume return on asOfDay if ongoing?
+      // If a trip is marked ongoing, project assuming continuous presence starting from asOfDay + 1.
+      const projectionTrips = (Array.isArray(trips) ? trips : []).map(t =>
+        t?.ongoing ? { depart: t.depart, return: formatIsoDate(asOfDay + 1), ongoing: false } : t
+      );
+      const mergedFuture = mergeAbsenceIntervals(projectionTrips, asOfDay + MAX_SIMULATION_DAYS);
+      for (let d = asOfDay + 1; d <= asOfDay + MAX_SIMULATION_DAYS; d++) {
+        const res = computeCitizenshipAt(prDay, prePrDay, d, mergedFuture);
+        if (res.totalDays >= CITIZENSHIP_TARGET_DAYS) {
+          earliestEligibleDate = formatIsoDate(d);
+          daysUntilEligible = d - asOfDay;
+          break;
+        }
+      }
+    }
+
+    return {
+      status: eligible ? 'eligible' : 'in-progress',
+      targetDays: CITIZENSHIP_TARGET_DAYS,
+      ...current,
+      daysRemaining: Math.max(0, CITIZENSHIP_TARGET_DAYS - current.totalDays),
+      earliestEligibleDate,
+      daysUntilEligible
+    };
+  }
+
+  /** Full calculation summary given normalized user state. */
+  function calculateSummary(input) {
+    const asOfIso = parseIsoDate(input?.asOfDate) !== null ? input.asOfDate : todayIsoDate();
+    const asOfDay = parseIsoDate(asOfIso);
+    const prDay = parseIsoDate(input?.prDate);
+    const rawPrePrDay = parseIsoDate(input?.prePrDate);
+    const prePrDay = prDay !== null && rawPrePrDay !== null && rawPrePrDay < prDay ? rawPrePrDay : null;
+    const trips = Array.isArray(input?.trips) ? input.trips : [];
+    const mergedAbsences = mergeAbsenceIntervals(trips, asOfDay);
+
+    return {
+      asOfDate: asOfIso,
+      prDate: prDay !== null ? formatIsoDate(prDay) : '',
+      prePrDate: rawPrePrDay !== null ? formatIsoDate(rawPrePrDay) : '',
+      prePrIgnoredBecauseAfterPr: prDay !== null && rawPrePrDay !== null && rawPrePrDay >= prDay,
+      pr: computePrStatus(prDay, asOfDay, mergedAbsences),
+      citizenship: computeCitizenshipStatus(prDay, prePrDay, asOfDay, trips),
+      tripCount: trips.length
+    };
+  }
+
+  const api = {
+    PR_TARGET_DAYS,
+    CITIZENSHIP_TARGET_DAYS,
+    PRE_PR_MAX_CREDIT,
+    parseIsoDate,
+    formatIsoDate,
+    todayIsoDate,
+    addYearsDay,
+    tripAbsentDays,
+    mergeAbsenceIntervals,
+    countAbsentInRange,
+    calculateSummary
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  root.CaCalc = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'ca-pr-citizenship.language';
+const dataStorageKey = 'ca-pr-citizenship.data';
+const SCHEMA_VERSION = 1;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastMsg = el('toastMsg');
+const toastAction = el('toastAction');
+let toastTimer = 0;
+let undoSnapshot = null;
+
+function currentLang() {
+  return document.documentElement.lang === 'fr' ? 'fr' : 'en';
+}
+
+function showToast(message, durationMs = 1800, action = null) {
+  if (!toast || !toastMsg) return;
+  clearTimeout(toastTimer);
+  toastMsg.textContent = String(message ?? '');
+  if (toastAction) {
+    if (action && typeof action.onClick === 'function') {
+      toastAction.textContent = action.label;
+      toastAction.hidden = false;
+      toastAction.onclick = () => {
+        hideToast();
+        action.onClick();
+      };
+    } else {
+      toastAction.hidden = true;
+      toastAction.onclick = null;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+  if (toastAction) {
+    toastAction.hidden = true;
+    toastAction.onclick = null;
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+el('version').textContent = RELEASE + ' · Beta by TaiOne';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function translate() {
+  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  document.title = t.appTitle;
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  const noteInput = el('tripNote');
+  if (noteInput && t.notePlaceholder) noteInput.placeholder = t.notePlaceholder;
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ca-pr-citizenship', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+  renderAll();
+};
+window.addEventListener('languagechange', () => {
+  if (!choice) {
+    translate();
+    renderAll();
+  }
+});
+el('help').onclick = () => dialog.showModal();
+translate();
+
+// Escape-hatch for unexpected runtime issues so the user never faces a dead screen.
+window.addEventListener('error', () => {
+  showToast(currentLang() === 'fr' ? 'Erreur inattendue détectée.' : 'Unexpected error handled safely.', 3200);
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast(currentLang() === 'fr' ? 'Opération interrompue.' : 'Operation interrupted safely.', 3200);
+});
+
+function defaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    prDate: '',
+    prePrDate: '',
+    asOfDate: CaCalc.todayIsoDate(),
+    trips: []
+  };
+}
+
+function sanitizeTrip(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const depart = typeof raw.depart === 'string' && CaCalc.parseIsoDate(raw.depart) !== null ? raw.depart : '';
+  if (!depart) return null;
+  const ongoing = Boolean(raw.ongoing);
+  const ret = !ongoing && typeof raw.return === 'string' && CaCalc.parseIsoDate(raw.return) !== null ? raw.return : '';
+  if (!ongoing && (!ret || ret < depart)) return null;
+  const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 60) : '';
+  const id = typeof raw.id === 'string' && raw.id ? raw.id : ('t_' + Math.random().toString(36).slice(2, 9));
+  return { id, depart, return: ret, ongoing, note };
+}
+
+function loadState() {
+  const fallback = defaultState();
+  let raw = null;
+  try {
+    raw = localStorage.getItem(dataStorageKey);
+  } catch {
+    return fallback;
+  }
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    const prDate = typeof parsed.prDate === 'string' && CaCalc.parseIsoDate(parsed.prDate) !== null ? parsed.prDate : '';
+    const prePrDate = typeof parsed.prePrDate === 'string' && CaCalc.parseIsoDate(parsed.prePrDate) !== null ? parsed.prePrDate : '';
+    const asOfDate = typeof parsed.asOfDate === 'string' && CaCalc.parseIsoDate(parsed.asOfDate) !== null
+      ? parsed.asOfDate
+      : fallback.asOfDate;
+    const trips = Array.isArray(parsed.trips) ? parsed.trips.map(sanitizeTrip).filter(Boolean) : [];
+    return { schemaVersion: SCHEMA_VERSION, prDate, prePrDate, asOfDate, trips };
+  } catch {
+    return fallback;
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(dataStorageKey, JSON.stringify(state));
+  } catch {
+    showToast(currentLang() === 'fr' ? 'Stockage local plein ou bloqué.' : 'Browser storage unavailable.', 2500);
+  }
+}
+
+function isTripDraftDirty() {
+  return Boolean(el('tripDepart').value || el('tripReturn').value || el('tripNote').value.trim());
+}
+window.isTripDraftDirty = isTripDraftDirty;
+
+function fmtNum(n) {
+  const locale = currentLang() === 'fr' ? 'fr-CA' : 'en-CA';
+  return Number(n).toLocaleString(locale, { maximumFractionDigits: 1 });
+}
+
+function renderPrCard(res, fr) {
+  const pill = el('prStatus');
+  const out = el('prDays');
+  const bar = el('prBar');
+  const d1 = el('prDetail1');
+  const d2 = el('prDetail2');
+  const t = messages[currentLang()];
+
+  if (res.status === 'needs-pr-date') {
+    pill.textContent = t.statusNeedsPr;
+    pill.dataset.state = 'neutral';
+    out.textContent = '—';
+    bar.style.width = '0%';
+    bar.dataset.state = 'ok';
+    d1.textContent = fr ? 'Saisissez votre date d’établissement (RP) ci-dessous.' : 'Enter your PR landing date below.';
+    d2.textContent = fr ? 'Objectif : 730 jours sur toute période de 5 ans.' : 'Target: 730 days in any rolling 5-year window.';
+    return;
+  }
+
+  if (res.status === 'not-pr-yet') {
+    pill.textContent = t.statusNotPrYet;
+    pill.dataset.state = 'warn';
+    out.textContent = '0';
+    bar.style.width = '0%';
+    bar.dataset.state = 'warn';
+    d1.textContent = fr
+      ? `Date RP (${res.prDate}) postérieure à la date de référence (${res.asOfDate}).`
+      : `PR date (${res.prDate}) is after as-of date (${res.asOfDate}).`;
+    d2.textContent = '';
+    return;
+  }
+
+  out.textContent = fmtNum(res.daysInCanada);
+  const pct = Math.min(100, Math.round((res.daysInCanada / res.targetDays) * 100));
+  bar.style.width = pct + '%';
+
+  if (res.status === 'met') {
+    pill.textContent = t.statusMet;
+    pill.dataset.state = 'ok';
+    bar.dataset.state = 'ok';
+  } else if (res.status === 'on-track') {
+    pill.textContent = t.statusOnTrack;
+    pill.dataset.state = 'ok';
+    bar.dataset.state = 'ok';
+  } else if (res.status === 'at-risk') {
+    pill.textContent = t.statusAtRisk;
+    pill.dataset.state = 'warn';
+    bar.dataset.state = 'warn';
+  } else {
+    pill.textContent = t.statusBelow;
+    pill.dataset.state = 'bad';
+    bar.dataset.state = 'bad';
+  }
+
+  if (res.mode === 'rolling') {
+    d1.textContent = fr
+      ? `Fenêtre 5 ans : ${res.windowStart} → ${res.windowEnd} (${fmtNum(res.windowDays)} j)`
+      : `5-yr window: ${res.windowStart} → ${res.windowEnd} (${fmtNum(res.windowDays)} d)`;
+    d2.textContent = res.bufferDays >= 0
+      ? (fr
+        ? `Absences : ${fmtNum(res.absentDays)} j · Marge restante : ${fmtNum(res.bufferDays)} j`
+        : `Absent: ${fmtNum(res.absentDays)} d · Buffer above 730: ${fmtNum(res.bufferDays)} d`)
+      : (fr
+        ? `Absences : ${fmtNum(res.absentDays)} j · Déficit : ${fmtNum(res.deficitDays)} j`
+        : `Absent: ${fmtNum(res.absentDays)} d · Shortfall: ${fmtNum(res.deficitDays)} d`);
+  } else {
+    d1.textContent = fr
+      ? `RP < 5 ans : ${fmtNum(res.daysInCanada)} j cumulés · max possible ${fmtNum(res.maxAchievableIfStay)} j`
+      : `PR < 5 yrs: ${fmtNum(res.daysInCanada)} d so far · up to ${fmtNum(res.maxAchievableIfStay)} d possible`;
+    d2.textContent = res.daysNeeded === 0
+      ? (fr
+        ? `730 j atteints pour la période initiale (jusqu’au ${res.fiveYearMark}).`
+        : `730 d secured for initial 5-yr period (ends ${res.fiveYearMark}).`)
+      : (fr
+        ? `Encore ${fmtNum(res.daysNeeded)} j requis avant le ${res.fiveYearMark} · marge d’absence : ${fmtNum(res.remainingAbsenceAllowance)} j`
+        : `Need ${fmtNum(res.daysNeeded)} more d by ${res.fiveYearMark} · ${fmtNum(res.remainingAbsenceAllowance)} d absence allowance left`);
+  }
+}
+
+function renderCitizenshipCard(res, fr, prePrIgnored) {
+  const pill = el('citStatus');
+  const out = el('citDays');
+  const bar = el('citBar');
+  const d1 = el('citDetail1');
+  const d2 = el('citDetail2');
+  const t = messages[currentLang()];
+
+  if (res.status === 'needs-pr-date') {
+    pill.textContent = t.statusNeedsPr;
+    pill.dataset.state = 'neutral';
+    out.textContent = '—';
+    bar.style.width = '0%';
+    bar.dataset.state = 'ok';
+    d1.textContent = fr ? 'Indiquez la date RP (et pré-RP si applicable).' : 'Set PR landing date (and optional pre-PR start).';
+    d2.textContent = fr ? 'Crédit pré-RP à 0,5× jusqu’à 365 j max.' : 'Pre-PR days count at 0.5× up to 365 days max.';
+    return;
+  }
+
+  if (res.status === 'not-pr-yet') {
+    pill.textContent = t.statusNotPrYet;
+    pill.dataset.state = 'warn';
+    out.textContent = '0';
+    bar.style.width = '0%';
+    bar.dataset.state = 'warn';
+    d1.textContent = fr ? 'Vous devez être RP à la date de demande.' : 'Must hold PR status on the application date.';
+    d2.textContent = '';
+    return;
+  }
+
+  out.textContent = fmtNum(res.totalDays);
+  const pct = Math.min(100, Math.round((res.totalDays / res.targetDays) * 100));
+  bar.style.width = pct + '%';
+
+  if (res.status === 'eligible') {
+    pill.textContent = t.statusEligible;
+    pill.dataset.state = 'ok';
+    bar.dataset.state = 'ok';
+  } else {
+    pill.textContent = t.statusInProgress;
+    pill.dataset.state = 'neutral';
+    bar.dataset.state = 'ok';
+  }
+
+  const preNote = prePrIgnored
+    ? (fr ? ' (date pré-RP ≥ RP ignorée)' : ' (pre-PR ≥ PR date ignored)')
+    : '';
+  d1.textContent = fr
+    ? `Post-RP : ${fmtNum(res.postPrDays)} j + Pré-RP : ${fmtNum(res.prePrCredit)} j (sur ${fmtNum(res.prePrPhysicalDays)} j × 0,5)${preNote}`
+    : `Post-PR: ${fmtNum(res.postPrDays)} d + Pre-PR credit: ${fmtNum(res.prePrCredit)} d (from ${fmtNum(res.prePrPhysicalDays)} d × 0.5)${preNote}`;
+
+  if (res.status === 'eligible') {
+    d2.textContent = fr
+      ? `Admissible à la date de référence (${res.windowStart} → ${res.windowEnd}).`
+      : `Eligible on as-of date (${res.windowStart} → ${res.windowEnd}).`;
+  } else if (res.earliestEligibleDate) {
+    d2.textContent = fr
+      ? `Première date admissible estimée : ${res.earliestEligibleDate} (dans ${fmtNum(res.daysUntilEligible)} j)`
+      : `Earliest eligible date (staying in Canada): ${res.earliestEligibleDate} (${fmtNum(res.daysUntilEligible)} d away)`;
+  } else {
+    d2.textContent = fr
+      ? `Encore ${fmtNum(res.daysRemaining)} j requis (au-delà de 6 ans).`
+      : `${fmtNum(res.daysRemaining)} more days needed (beyond 6-year horizon).`;
+  }
+}
+
+function renderTrips(asOfDate, fr) {
+  const list = el('tripList');
+  const empty = el('emptyTrips');
+  const badge = el('tripCount');
+  const clearBtn = el('clearAll');
+  const csvBtn = el('exportCsv');
+  const t = messages[currentLang()];
+
+  const sorted = [...state.trips].sort((a, b) => b.depart.localeCompare(a.depart) || b.id.localeCompare(a.id));
+  badge.textContent = String(sorted.length);
+  empty.hidden = sorted.length > 0;
+  clearBtn.disabled = sorted.length === 0;
+  csvBtn.disabled = sorted.length === 0;
+
+  list.replaceChildren();
+  for (const trip of sorted) {
+    const li = document.createElement('li');
+    li.className = 'trip-row';
+
+    const meta = document.createElement('div');
+    meta.className = 'trip-meta';
+
+    const dates = document.createElement('span');
+    dates.className = 'trip-dates';
+    dates.dir = 'ltr';
+    const endLabel = trip.ongoing ? (fr ? 'En cours' : 'Ongoing') : trip.return;
+    dates.textContent = `${trip.depart} → ${endLabel}`;
+    meta.append(dates);
+
+    if (trip.note) {
+      const note = document.createElement('span');
+      note.className = 'trip-note';
+      note.textContent = trip.note;
+      meta.append(note);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'trip-right';
+
+    const days = CaCalc.tripAbsentDays(trip, asOfDate);
+    const daysEl = document.createElement('span');
+    daysEl.className = 'trip-days';
+    daysEl.dir = 'ltr';
+    daysEl.textContent = fr ? `${fmtNum(days)} j abs.` : `${fmtNum(days)} d absent`;
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'btn-secondary btn-compact';
+    rm.textContent = t.removeTrip;
+    rm.setAttribute('aria-label', `${t.removeTrip} ${trip.depart}`);
+    rm.onclick = () => removeTrip(trip.id);
+
+    right.append(daysEl, rm);
+    li.append(meta, right);
+    list.append(li);
+  }
+}
+
+function renderAll() {
+  const fr = currentLang() === 'fr';
+  el('prDate').value = state.prDate;
+  el('prePrDate').value = state.prePrDate;
+  el('asOfDate').value = state.asOfDate;
+  el('resetToday').disabled = state.asOfDate === CaCalc.todayIsoDate();
+
+  const summary = CaCalc.calculateSummary(state);
+  renderPrCard(summary.pr, fr);
+  renderCitizenshipCard(summary.citizenship, fr, summary.prePrIgnoredBecauseAfterPr);
+  renderTrips(summary.asOfDate, fr);
+}
+
+function showTripError(msg) {
+  const node = el('tripError');
+  if (!msg) {
+    node.hidden = true;
+    node.textContent = '';
+    return;
+  }
+  node.textContent = msg;
+  node.hidden = false;
+}
+
+function removeTrip(id) {
+  const idx = state.trips.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  undoSnapshot = JSON.parse(JSON.stringify(state.trips));
+  state.trips.splice(idx, 1);
+  saveState();
+  renderAll();
+  const fr = currentLang() === 'fr';
+  showToast(fr ? 'Séjour supprimé' : 'Trip removed', 4000, {
+    label: messages[currentLang()].undo,
+    onClick: () => {
+      if (!undoSnapshot) return;
+      state.trips = undoSnapshot;
+      undoSnapshot = null;
+      saveState();
+      renderAll();
+    }
+  });
+}
+
+el('prDate').onchange = e => {
+  state.prDate = CaCalc.parseIsoDate(e.target.value) !== null ? e.target.value : '';
+  saveState();
+  renderAll();
+};
+
+el('prePrDate').onchange = e => {
+  state.prePrDate = CaCalc.parseIsoDate(e.target.value) !== null ? e.target.value : '';
+  saveState();
+  renderAll();
+};
+
+el('asOfDate').onchange = e => {
+  state.asOfDate = CaCalc.parseIsoDate(e.target.value) !== null ? e.target.value : CaCalc.todayIsoDate();
+  saveState();
+  renderAll();
+};
+
+el('resetToday').onclick = () => {
+  state.asOfDate = CaCalc.todayIsoDate();
+  saveState();
+  renderAll();
+  showToast(currentLang() === 'fr' ? 'Date remise à aujourd’hui' : 'As-of date set to today');
+};
+
+el('tripOngoing').onchange = e => {
+  const ret = el('tripReturn');
+  ret.disabled = e.target.checked;
+  if (e.target.checked) ret.value = '';
+  showTripError('');
+};
+
+el('tripForm').onsubmit = e => {
+  e.preventDefault();
+  const fr = currentLang() === 'fr';
+  const depart = el('tripDepart').value;
+  const ongoing = el('tripOngoing').checked;
+  const ret = el('tripReturn').value;
+  const note = el('tripNote').value.trim().slice(0, 60);
+
+  if (CaCalc.parseIsoDate(depart) === null) {
+    showTripError(fr ? 'Veuillez choisir une date de départ valide.' : 'Please enter a valid departure date.');
+    el('tripDepart').focus();
+    return;
+  }
+  if (!ongoing) {
+    if (CaCalc.parseIsoDate(ret) === null) {
+      showTripError(fr ? 'Veuillez choisir une date de retour ou cocher « Toujours à l’étranger ».' : 'Please enter a return date or check “Still abroad”.');
+      el('tripReturn').focus();
+      return;
+    }
+    if (ret < depart) {
+      showTripError(fr ? 'La date de retour doit être égale ou postérieure au départ.' : 'Return date must be on or after the departure date.');
+      el('tripReturn').focus();
+      return;
+    }
+  }
+
+  showTripError('');
+  state.trips.push({
+    id: 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    depart,
+    return: ongoing ? '' : ret,
+    ongoing,
+    note
+  });
+  saveState();
+  el('tripDepart').value = '';
+  el('tripReturn').value = '';
+  el('tripReturn').disabled = false;
+  el('tripOngoing').checked = false;
+  el('tripNote').value = '';
+  renderAll();
+  showToast(fr ? 'Séjour ajouté' : 'Trip added');
+};
+
+el('loadSample').onclick = () => {
+  const today = CaCalc.todayIsoDate();
+  const todayDay = CaCalc.parseIsoDate(today);
+  const prDay = CaCalc.addYearsDay(todayDay, -2) - 180;
+  const prePrDay = prDay - 400;
+  const trip1Start = prDay - 200;
+  const trip2Start = prDay + 90;
+  const trip3Start = todayDay - 75;
+
+  undoSnapshot = JSON.parse(JSON.stringify(state));
+  state = {
+    schemaVersion: SCHEMA_VERSION,
+    prDate: CaCalc.formatIsoDate(prDay),
+    prePrDate: CaCalc.formatIsoDate(prePrDay),
+    asOfDate: today,
+    trips: [
+      { id: 'ex1', depart: CaCalc.formatIsoDate(trip1Start), return: CaCalc.formatIsoDate(trip1Start + 16), ongoing: false, note: 'Winter break visit' },
+      { id: 'ex2', depart: CaCalc.formatIsoDate(trip2Start), return: CaCalc.formatIsoDate(trip2Start + 25), ongoing: false, note: 'Overseas conference & family' },
+      { id: 'ex3', depart: CaCalc.formatIsoDate(trip3Start), return: CaCalc.formatIsoDate(trip3Start + 3), ongoing: false, note: 'Seattle weekend (2 absent days)' }
+    ]
+  };
+  saveState();
+  renderAll();
+  const fr = currentLang() === 'fr';
+  showToast(fr ? 'Exemple chargé' : 'Example scenario loaded');
+};
+
+el('clearAll').onclick = () => {
+  if (!state.trips.length) return;
+  undoSnapshot = JSON.parse(JSON.stringify(state.trips));
+  state.trips = [];
+  saveState();
+  renderAll();
+  const fr = currentLang() === 'fr';
+  showToast(fr ? 'Tous les séjours effacés' : 'All trips cleared', 4200, {
+    label: messages[currentLang()].undo,
+    onClick: () => {
+      if (!Array.isArray(undoSnapshot)) return;
+      state.trips = undoSnapshot;
+      undoSnapshot = null;
+      saveState();
+      renderAll();
+    }
+  });
+};
+
+function triggerTextDownload(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('download', filename);
+  a.setAttribute('href', url);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+el('exportCsv').onclick = () => {
+  if (!state.trips.length) return;
+  const csvCell = val => '"' + String(val ?? '').replaceAll('"', '""') + '"';
+  const lines = ['depart_date,return_date,ongoing,absent_days,note'];
+  const sorted = [...state.trips].sort((a, b) => a.depart.localeCompare(b.depart));
+  for (const trip of sorted) {
+    const days = CaCalc.tripAbsentDays(trip, state.asOfDate);
+    lines.push([
+      csvCell(trip.depart),
+      csvCell(trip.ongoing ? '' : trip.return),
+      csvCell(trip.ongoing ? 'yes' : 'no'),
+      csvCell(days),
+      csvCell(trip.note)
+    ].join(','));
+  }
+  triggerTextDownload('canada-trips-' + state.asOfDate + '.csv', lines.join('\n') + '\n', 'text/csv;charset=utf-8');
+  showToast(currentLang() === 'fr' ? 'CSV exporté' : 'CSV exported');
+};
+
+el('backupJson').onclick = () => {
+  const payload = JSON.stringify(state, null, 2) + '\n';
+  triggerTextDownload('canada-pr-citizenship-backup-' + CaCalc.todayIsoDate() + '.json', payload, 'application/json');
+  showToast(currentLang() === 'fr' ? 'Sauvegarde JSON téléchargée' : 'JSON backup downloaded');
+};
+
+el('restoreJson').onclick = () => el('restoreFile').click();
+
+el('restoreFile').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const fr = currentLang() === 'fr';
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || typeof parsed !== 'object') throw Error('Invalid');
+    const prDate = typeof parsed.prDate === 'string' && CaCalc.parseIsoDate(parsed.prDate) !== null ? parsed.prDate : '';
+    const prePrDate = typeof parsed.prePrDate === 'string' && CaCalc.parseIsoDate(parsed.prePrDate) !== null ? parsed.prePrDate : '';
+    const asOfDate = typeof parsed.asOfDate === 'string' && CaCalc.parseIsoDate(parsed.asOfDate) !== null
+      ? parsed.asOfDate
+      : CaCalc.todayIsoDate();
+    const trips = Array.isArray(parsed.trips) ? parsed.trips.map(sanitizeTrip).filter(Boolean) : [];
+    state = { schemaVersion: SCHEMA_VERSION, prDate, prePrDate, asOfDate, trips };
+    saveState();
+    renderAll();
+    showToast(fr ? 'Sauvegarde restaurée' : 'Backup restored');
+  } catch {
+    showToast(fr ? 'Fichier JSON invalide.' : 'Invalid JSON backup file.', 2500);
+  }
+};
+
+el('shareTool').onclick = async () => {
+  const fr = currentLang() === 'fr';
+  const shareUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/ca-pr-citizenship/'
+    : location.origin + location.pathname;
+  const shareText = fr
+    ? 'Calculatrice hors ligne des jours RP (730 j) et citoyenneté (1 095 j) au Canada — sans téléversement.'
+    : 'Offline Canada PR (730d) & Citizenship (1,095d) physical presence calculator — 100% on-device.';
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: messages[currentLang()].appTitle, text: shareText, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(fr ? 'Lien copié' : 'Tool link copied');
+      return;
+    } catch {}
+  }
+  showToast(shareUrl, 3200);
+};
+
+renderAll();
+</script>
+</body>
+</html>

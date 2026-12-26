@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Canada PR residency obligation (730 days) and citizenship physical presence (1,095 days with 0.5x pre-PR credit) calculator — 100% offline and private.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Canada PR &amp; Citizenship Days">
+  <meta property="og:description" content="Track rolling 5-year Canadian PR (730d) and Citizenship (1,095d) physical presence completely offline on your device.">
+  <title>Canada PR &amp; Citizenship Days</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main data-region="CA">
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr" data-text="appTitle">Canada PR &amp; Citizenship Days</strong>
+        <small id="version" dir="ltr"></small>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <p class="scope-line" data-text="scopeLine">Canada (IRCC) · 100% on-device · Travel history never leaves your device</p>
+
+    <section class="summary-grid" aria-label="Presence summary">
+      <article class="card metric-card" id="prCard">
+        <div class="card-head">
+          <h2 data-text="prHeading">PR Residency Obligation</h2>
+          <span class="pill" id="prStatus" data-state="neutral">Set PR date</span>
+        </div>
+        <div class="metric-row" dir="ltr">
+          <output id="prDays">—</output>
+          <span class="target" data-text="prTarget">/ 730 d</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="prBar" class="meter-fill"></div></div>
+        <p class="detail" id="prDetail1"></p>
+        <p class="detail detail-muted" id="prDetail2"></p>
+      </article>
+
+      <article class="card metric-card" id="citCard">
+        <div class="card-head">
+          <h2 data-text="citHeading">Citizenship Physical Presence</h2>
+          <span class="pill" id="citStatus" data-state="neutral">Set PR date</span>
+        </div>
+        <div class="metric-row" dir="ltr">
+          <output id="citDays">—</output>
+          <span class="target" data-text="citTarget">/ 1,095 d</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="citBar" class="meter-fill"></div></div>
+        <p class="detail" id="citDetail1"></p>
+        <p class="detail detail-muted" id="citDetail2"></p>
+      </article>
+    </section>
+
+    <p class="disclaimer" data-text="disclaimer">For local estimation only — not legal or immigration advice. Based on IRPA s. 28 (730-day PR obligation) and Citizenship Act s. 5(1)(c) (1,095-day physical presence).</p>
+
+    <section class="card dates-card" aria-labelledby="datesHeading">
+      <h2 id="datesHeading" class="section-title" data-text="datesHeading">Key dates</h2>
+      <div class="dates-grid">
+        <label class="field">
+          <span data-text="prDateLabel">PR landing date</span>
+          <input id="prDate" type="date">
+        </label>
+        <label class="field">
+          <span data-text="prePrDateLabel">Pre-PR status start (optional)</span>
+          <input id="prePrDate" type="date">
+          <small class="hint" data-text="prePrHint">Temporary resident / protected person start in Canada (0.5× credit, max 365 d)</small>
+        </label>
+        <div class="field">
+          <label for="asOfDate" data-text="asOfDateLabel">As-of date</label>
+          <div class="asof-row">
+            <input id="asOfDate" type="date">
+            <button id="resetToday" type="button" class="btn-secondary btn-compact" data-text="todayBtn">Today</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card trips-card" aria-labelledby="tripsHeading">
+      <div class="trips-header">
+        <div class="trips-title-wrap">
+          <h2 id="tripsHeading" class="section-title" data-text="tripsHeading">Trips outside Canada</h2>
+          <span id="tripCount" class="count-badge" dir="ltr">0</span>
+        </div>
+        <div class="trips-tools">
+          <button id="loadSample" type="button" class="btn-secondary btn-compact" data-text="loadSample">Load example</button>
+          <button id="exportCsv" type="button" class="btn-secondary btn-compact" data-text="exportCsv">Export CSV</button>
+          <button id="clearAll" type="button" class="btn-danger-ghost btn-compact" data-text="clearAll">Clear all</button>
+        </div>
+      </div>
+
+      <form id="tripForm" class="trip-form" novalidate>
+        <label class="field">
+          <span data-text="departLabel">Departed Canada</span>
+          <input id="tripDepart" type="date" required>
+        </label>
+        <label class="field">
+          <span data-text="returnLabel">Returned to Canada</span>
+          <input id="tripReturn" type="date">
+        </label>
+        <label class="check-field">
+          <input id="tripOngoing" type="checkbox">
+          <span data-text="ongoingLabel">Still abroad</span>
+        </label>
+        <label class="field note-field">
+          <span data-text="noteLabel">Note (optional)</span>
+          <input id="tripNote" type="text" maxlength="60" placeholder="e.g. Seattle weekend, family visit">
+        </label>
+        <button id="addTrip" type="submit" class="btn-primary" data-text="addTrip">Add trip</button>
+      </form>
+
+      <p id="tripError" class="inline-error" role="alert" hidden></p>
+      <p class="rule-hint" data-text="ruleHint">IRCC rule: both departure and return days count as days in Canada. Overlapping trips are merged automatically.</p>
+
+      <ul id="tripList" class="trip-list"></ul>
+      <p id="emptyTrips" class="empty-state" data-text="emptyTrips">No trips recorded — assuming continuous physical presence in Canada since your start date.</p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-actions">
+      <button id="shareTool" type="button" class="btn-secondary" data-text="shareTool">Share this tool</button>
+      <button id="backupJson" type="button" class="btn-secondary" data-text="backupJson">Backup JSON</button>
+      <button id="restoreJson" type="button" class="btn-secondary" data-text="restoreJson">Restore JSON</button>
+      <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">How IRCC rules are applied</h3>
+      <p data-text="guidePr"></p>
+      <p data-text="guideCit"></p>
+      <p data-text="guideTravel"></p>
+      <p data-text="guidePrivacy"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ca-pr-citizenship.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-pr-citizenship&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" hidden>Undo</button>
+  </div>
+</body>
+</html>
