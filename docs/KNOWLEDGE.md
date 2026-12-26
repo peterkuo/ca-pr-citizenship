@@ -33,6 +33,9 @@
 - `2026-12-26`｜**純日期整數運算（`calc.js`）**：所有日期轉為 UTC 整數日號計算，避開北美夏令時間（DST）造成 23 小時日差導致少算 1 天。
 - `2026-12-26`｜**加拿大雙語 UI（`en` / `fr`）與 18 語公開名稱分離**：UI 與 `verify.mjs` 鎖定 `en`/`fr` 加拿大官方雙語，同時 `tools/directory-names.json` 填齊 18 語名稱供 `webApps` 批次收錄。
 
+### 踩坑與解法（防重踩）
+- `2026-12-26`｜`tools/smoke.mjs` 在 GitHub Actions（Playwright）執行 `file://offline.html` 時報 `ERR_INVALID_ARG_TYPE: The "path" argument must be of type string. Received an instance of URL`｜`offlinePath` 已是 `new URL('../offline.html', import.meta.url)`，第 273 行應直接用 `offlinePath.href` 而非 `pathToFileURL(offlinePath).href` `[promote:global]`
+
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-26`｜**不在主畫面放「帶參數分享」**：避免無意間將敏感出入境紀錄編入 URL 歷史或剪貼簿，只於「？」頂端分享工具純網址。
 

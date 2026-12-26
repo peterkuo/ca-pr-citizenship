@@ -19,18 +19,25 @@ node tools/icons.mjs
 node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node --test tools/state-test.mjs
-node ../webapp-kit/tools/stability-lint.mjs ca-pr-citizenship
+node ../webapp-kit/tools/stability-lint.mjs ca-pr-citizenship --strict
 node ../webapp-kit/tools/stability-smoke.mjs ca-pr-citizenship
 node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、Pages 與公開清單狀態
 
-- **儲存庫**：`peterkuo/ca-pr-citizenship`（public，Pages 來源 `main` 根目錄，網址 `https://peterkuo.github.io/ca-pr-citizenship/`）— 實際推送狀態見下方發布回報區（待執行更新）。
-- **公開清單投遞**：使用 `node C:\projects\webApp\webapp-kit\tools\publish-app.mjs ca-pr-citizenship --publish --queue` 排入 `webApps` 佇列，標註 `data-region="CA"`。
-- **共用測試清單**：執行 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add ca-pr-citizenship "Canada PR & Citizenship Days"` 與 `--refresh`。
+- **儲存庫**：`https://github.com/peterkuo/ca-pr-citizenship`（public，分支 `main`）
+- **GitHub Pages**：已啟用 `main` 根目錄，正式網址 `https://peterkuo.github.io/ca-pr-citizenship/`（Pages 建置狀態 `built` / `pages build and deployment` 成功）
+- **公開清單投遞**：已透過 `publish-app.mjs ca-pr-citizenship --publish --queue` 排入 `webApps` 公關佇列（請公關批次消化時標註 `data-region="CA"`）。
+- **共用測試清單**：已透過 `catalog.mjs --add ca-pr-citizenship "Canada PR & Citizenship Days"` 登記於 `catalog.local`；本機未常駐啟動 4417 服務，欲檢視 `webApps.html` 時執行 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs`。
 
 ## 已測項目與待實機項目
 
-- **自動化檢查**：待跑 `verify.mjs`、`state-test.mjs`、`stability-lint.mjs`、`stability-smoke.mjs`（完成後即時更新結果）。
+- **自動化檢查（全部 PASS）**：
+  - `node --test tools/verify.mjs tools/state-test.mjs`：28/28 PASS（含 IRCC 出入境當日計在加、重疊合併、0.5× 上限 365、未滿 5 年 PR 軌跡、閏年、離線隔離、`en`/`fr` 語系）。
+  - `node ../webapp-kit/tools/stability-lint.mjs ca-pr-citizenship --strict`：PASS（0 error, 0 warn）。
+  - `node ../webapp-kit/tools/stability-smoke.mjs ca-pr-citizenship`：PASS（5/5 gates）。
+  - CDP 實機視窗互動檢查（`390×844` 與 `1280×800`、`file://offline.html`）：0 console/page errors、0 水平溢位、Add/Remove/Undo/語系切換正常。
+  - `node ../webapp-kit/tools/knowledge-check.mjs ca-pr-citizenship`：PASS（含 1 筆 `[promote:global]` 建議：`template/tools/smoke.mjs` 第 273 行 `offlinePath.href`）。
+- **本機環境限制**：此執行環境對 `peterkuo.github.io:443` 連線逾時，改以 `gh api` 確認 GitHub Pages 建置成功；待實際網路環境開啟正式網址或由 GitHub Actions `Verify Web App` 驗證。
 - **實機待測**：iPhone Safari 加入主畫面、Android Chrome 安裝與離線重開（Beta 期標註待實機驗收）。
