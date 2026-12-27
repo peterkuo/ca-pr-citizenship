@@ -41,3 +41,5 @@ node tools/preview.mjs
   - `node ../webapp-kit/tools/knowledge-check.mjs ca-pr-citizenship`：PASS（含 1 筆 `[promote:global]` 建議：`template/tools/smoke.mjs` 第 273 行 `offlinePath.href`）。
 - **本機環境限制**：此執行環境對 `peterkuo.github.io:443` 連線逾時，改以 `gh api` 確認 GitHub Pages 建置成功；待實際網路環境開啟正式網址或由 GitHub Actions `Verify Web App` 驗證。
 - **實機待測**：iPhone Safari 加入主畫面、Android Chrome 安裝與離線重開（Beta 期標註待實機驗收）。
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
