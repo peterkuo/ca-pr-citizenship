@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -32,12 +34,14 @@
         <small id="version" dir="ltr"></small>
       </div>
       <div class="topbar-actions">
-        <select id="language" aria-label="Language"></select>
+
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
     <p class="scope-line" data-text="scopeLine">Canada (IRCC) · 100% on-device · Travel history never leaves your device</p>
+
+    <p id="lawReviewBanner" class="law-banner" role="status" hidden></p>
 
     <section class="summary-grid" aria-label="Presence summary">
       <article class="card metric-card" id="prCard">
@@ -121,7 +125,7 @@
         </label>
         <label class="field note-field">
           <span data-text="noteLabel">Note (optional)</span>
-          <input id="tripNote" type="text" maxlength="60" placeholder="e.g. Seattle weekend, family visit">
+          <input id="tripNote" type="text" size="1" maxlength="60" placeholder="e.g. Seattle weekend, family visit">
         </label>
         <button id="addTrip" type="submit" class="btn-primary" data-text="addTrip">Add trip</button>
       </form>
@@ -139,6 +143,7 @@
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <div class="help-actions">
       <button id="shareTool" type="button" class="btn-secondary" data-text="shareTool">Share this tool</button>
@@ -183,6 +188,7 @@
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
+    <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Web Apps ↗</a></p>
   </dialog>
 
   <div id="toast" popover="manual" role="status" aria-live="polite">

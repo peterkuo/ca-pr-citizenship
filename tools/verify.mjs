@@ -37,7 +37,8 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
-  const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
+  assert.equal(html.split("<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\">Web Apps ↗</a>").length, 2);
+  const stripped = html.replace("<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\">Web Apps ↗</a>", '').replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
@@ -338,4 +339,38 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('LAW_META stays aligned with calculator-kit descriptor and reviewDue check works', () => {
+  const CaCalc = createRequire(import.meta.url)('../calc.js');
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  assert.deepEqual({ ...CaCalc.LAW_META }, { ...desc.LAW_META });
+  assert.equal(CaCalc.LAW_META.region, 'CA');
+  assert.equal(CaCalc.LAW_META.effectiveFrom, '2017-10-11');
+  assert.equal(CaCalc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(CaCalc.checkReviewDue(new Date('2027-01-15T12:00:00Z')).due, false);
+  assert.equal(CaCalc.checkReviewDue(new Date('2027-01-17T12:00:00Z')).due, true);
+});
+
+test('CSV export includes UTF-8 BOM and escapes formula injection safely', () => {
+  const CaCalc = createRequire(import.meta.url)('../calc.js');
+  const csv = CaCalc.formatCsv([
+    { depart: '2025-02-10', return: '2025-02-21', ongoing: false, note: ' =CMD()' },
+    { depart: '2025-03-01', return: '2025-03-05', ongoing: false, note: '+sum(A1)' }
+  ], '2026-01-01');
+  assert.ok(csv.startsWith('\uFEFF'), 'CSV must start with UTF-8 BOM');
+  assert.match(csv, /"' =CMD\(\)"|'\s*=CMD\(\)/, 'Leading-space formula must be neutralized');
+  assert.match(csv, /"'\+sum\(A1\)"|'?\+sum\(A1\)/, 'Leading-plus formula must be neutralized');
+  assert.doesNotMatch(csv, /," =CMD\(\)"|,"\+sum\(A1\)"/);
+});
+
+test('tripOverlapReport accurately detects exact duplicate and partial overlap deltas', () => {
+  const CaCalc = createRequire(import.meta.url)('../calc.js');
+  const existing = [{ depart: '2025-02-10', return: '2025-02-21', ongoing: false, note: '' }];
+  const dup = CaCalc.tripOverlapReport(existing, { depart: '2025-02-10', return: '2025-02-21', ongoing: false }, '2026-01-01');
+  assert.deepEqual(dup, { rawAbsentDays: 10, addedAbsentDays: 0, overlapDays: 10, exactDuplicate: true });
+  const partial = CaCalc.tripOverlapReport(existing, { depart: '2025-02-15', return: '2025-02-24', ongoing: false }, '2026-01-01');
+  assert.deepEqual(partial, { rawAbsentDays: 8, addedAbsentDays: 3, overlapDays: 5, exactDuplicate: false });
+  const fresh = CaCalc.tripOverlapReport(existing, { depart: '2025-04-01', return: '2025-04-06', ongoing: false }, '2026-01-01');
+  assert.deepEqual(fresh, { rawAbsentDays: 4, addedAbsentDays: 4, overlapDays: 0, exactDuplicate: false });
 });

@@ -41,4 +41,8 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（目前無）
+- `2027-01-01`｜**A 軌 `calculator-kit` 混合架構換代（`v003`）**：核心法定門檻（PR 730 天、PR 前 0.5× 上限 365 天、入籍 1,095 天）接線 `calc-kit.js` + `calc-descriptor.js` BigInt tenths DAG；`calc.js` 保留日期區間聯集合併、閏年夾縮與逐日模擬（高速掃描後經 `engine.evaluate` 權威確認）。
+- `2027-01-01`｜**雙閏年 5 年視窗上限為 `1,827` 日**：如 `2020-01-01`–`2024-12-31` 同時含 2020 與 2024 兩個閏日（`366+365+365+365+366 = 1,827`），`descriptor.json` 採 `max: 1827` 避免誤擋合法連續居住紀錄。
+- `2027-01-01`｜**`Bill C-6` 規則起始邊界（`2017-10-11`）**：`ruleSets` 自 `2017-10-11` 起生效（開放延續至覆核日以後並搭配 `reviewDue: 2027-01-15` 低調黃條），早於該日明確顯示 `before-rule-window`，不再誤套 1,095 天規則。
+- `2027-01-01`｜**手機頂列與 Toast 踩坑**：`.topbar` 若保留 `flex-wrap: wrap` 會在 `390px` 把 `?` 擠至第二行（`106px`）；改 `flex-wrap: nowrap`＋標題省略壓回 `44px`。`#toast` 在 `left: 50%` 無 `width: max-content` 時會被壓縮成巨型多行橢圓球。
+- `2027-01-01`｜**`stability-lint` 跨檔展開限制**：`const LAW_META = CaCalc.LAW_META` 無法被靜態 Regex 辨識 6 欄位；需在 `app.js` 顯式列舉 `Object.freeze({ region: CaCalc.LAW_META.region, ... })` 維持零重複來源且達成 0 error / 0 warn。

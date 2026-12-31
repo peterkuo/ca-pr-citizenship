@@ -39,6 +39,7 @@ const messages = {
     "citTarget": "/ 1,095 d",
     "statusNeedsPr": "Set PR date",
     "statusNotPrYet": "Future PR date",
+    "statusBeforeRuleWindow": "Before 2017-10-11",
     "statusMet": "Met (730+)",
     "statusOnTrack": "On track",
     "statusAtRisk": "Tight buffer",
@@ -73,7 +74,8 @@ const messages = {
     "guidePr": "PR Residency Obligation (730 days): Under IRPA s. 28, permanent residents need at least 730 days in Canada in any rolling 5-year window. If you have been a PR for under 5 years, you remain compliant as long as you can still reach 730 days before your 5th PR anniversary.",
     "guideCit": "Citizenship Physical Presence (1,095 days): Under Citizenship Act s. 5(1)(c) (effective Oct 11, 2017), applicants need 1,095 days within the 5 years immediately before the signing date. Valid pre-PR days in Canada count at 0.5× up to 365 days max.",
     "guideTravel": "Departure & return days: Both the day you leave Canada and the day you return count as days in Canada (0 full days absent for same-day or 1-night trips). Overlapping trips are merged automatically so no absent day is double-counted.",
-    "guidePrivacy": "Privacy & disclaimer: All dates and trips stay strictly in this browser. For local estimation only — verify official counts with IRCC before applying."
+    "guidePrivacy": "Privacy & disclaimer: All dates and trips stay strictly in this browser. For local estimation only — verify official counts with IRCC before applying.",
+    "lawReviewWarning": "Statutory rules were scheduled for periodic review on {date} ({authority}). Calculations remain available — please verify current IRCC rules before applying."
   },
   "fr": {
     "name": "Français (CA)",
@@ -113,6 +115,7 @@ const messages = {
     "citTarget": "/ 1 095 j",
     "statusNeedsPr": "Indiquer la date RP",
     "statusNotPrYet": "Date RP future",
+    "statusBeforeRuleWindow": "Avant le 2017-10-11",
     "statusMet": "Atteint (730+)",
     "statusOnTrack": "En bonne voie",
     "statusAtRisk": "Marge réduite",
@@ -147,7 +150,8 @@ const messages = {
     "guidePr": "Obligation de résidence RP (730 jours) : selon la LIPR art. 28, un résident permanent doit cumuler au moins 730 jours au Canada sur toute période mobile de 5 ans (ou pouvoir les atteindre d’ici son 5e anniversaire de RP).",
     "guideCit": "Présence effective pour la citoyenneté (1 095 jours) : selon la Loi sur la citoyenneté art. 5(1)c), 1 095 jours sont requis dans les 5 ans précédant la demande. Chaque jour admissible avant la RP compte pour 0,5 jour (max 365 j).",
     "guideTravel": "Jours de départ et de retour : le jour du départ et le jour du retour comptent comme des jours au Canada (0 jour d’absence pour un aller-retour le jour même ou d’une nuit). Les chevauchements sont fusionnés automatiquement.",
-    "guidePrivacy": "Confidentialité et avis : toutes vos données restent dans ce navigateur. Estimation locale uniquement — vérifiez avec la calculatrice officielle d’IRCC avant de déposer une demande."
+    "guidePrivacy": "Confidentialité et avis : toutes vos données restent dans ce navigateur. Estimation locale uniquement — vérifiez avec la calculatrice officielle d’IRCC avant de déposer une demande.",
+    "lawReviewWarning": "La vérification périodique des règles était prévue le {date} ({authority}). Le calcul reste accessible — veuillez confirmer les règles en vigueur auprès d’IRCC."
   }
 };
 

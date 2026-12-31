@@ -1,0 +1,449 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ca-pr-citizenship",
+  "cases": [
+    {
+      "id": "CA-IRCC-CASE1-1095-PR-ONLY",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)",
+        "S2:IRCC-IRPA-s28",
+        "docs/LAW-SPEC.md#Case-1"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "1095",
+        "prePrTempDaysIn5y": "0"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "1095",
+        "prePrTempDaysIn5y": "0",
+        "prePrCreditTenths": "0",
+        "prePrCreditCapped": false,
+        "prePrDaysLostToCap": "0",
+        "totalCitizenshipTenths": "10950",
+        "citizenshipEligible": true,
+        "citizenshipDaysRemainingTenths": "0",
+        "prObligationMet": true,
+        "prBufferDays": "365",
+        "prDaysRemaining": "0"
+      },
+      "derivation": [
+        "LAW-SPEC Case 1: prPhysicalDaysIn5y = 1,095, prePrTempDaysIn5y = 0.",
+        "prePrCredit = min(365, 0 * 0.5) = 0.0 (0 tenths).",
+        "totalCitizenshipDays = 1,095 + 0 = 1,095.0 (10,950 tenths) >= 1,095 -> citizenshipEligible = true.",
+        "PR obligation: 1,095 >= 730 -> prObligationMet = true, buffer = 365 days."
+      ]
+    },
+    {
+      "id": "CA-IRCC-CASE2-730-PR-730-PRE",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)",
+        "S2:IRCC-IRPA-s28",
+        "docs/LAW-SPEC.md#Case-2"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "730"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "730",
+        "prePrCreditTenths": "3650",
+        "prePrCreditCapped": false,
+        "prePrDaysLostToCap": "0",
+        "totalCitizenshipTenths": "10950",
+        "citizenshipEligible": true,
+        "citizenshipDaysRemainingTenths": "0",
+        "prObligationMet": true,
+        "prBufferDays": "0",
+        "prDaysRemaining": "0"
+      },
+      "derivation": [
+        "LAW-SPEC Case 2: prPhysicalDaysIn5y = 730, prePrTempDaysIn5y = 730.",
+        "prePrCredit = min(365, 730 * 0.5) = 365.0 (3,650 tenths, exact boundary, not capped).",
+        "totalCitizenshipDays = 730 + 365 = 1,095.0 (10,950 tenths) -> citizenshipEligible = true.",
+        "PR obligation: 730 >= 730 -> prObligationMet = true, buffer = 0 days."
+      ]
+    },
+    {
+      "id": "CA-IRCC-CASE3-730-PR-1000-PRE-CAP",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)",
+        "docs/LAW-SPEC.md#Case-3"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "1000"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "1000",
+        "prePrCreditTenths": "3650",
+        "prePrCreditCapped": true,
+        "prePrDaysLostToCap": "270",
+        "totalCitizenshipTenths": "10950",
+        "citizenshipEligible": true,
+        "citizenshipDaysRemainingTenths": "0",
+        "prObligationMet": true,
+        "prBufferDays": "0",
+        "prDaysRemaining": "0"
+      },
+      "derivation": [
+        "LAW-SPEC Case 3: prPhysicalDaysIn5y = 730, prePrTempDaysIn5y = 1,000.",
+        "Raw pre-PR credit = 1,000 * 0.5 = 500.0 -> capped at 365.0 (3,650 tenths); 270 days exceed 730-day cap threshold.",
+        "totalCitizenshipDays = 730 + 365 = 1,095.0 (10,950 tenths) -> citizenshipEligible = true."
+      ]
+    },
+    {
+      "id": "CA-IRCC-CASE4-700-PR-800-PRE-INELIGIBLE",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)",
+        "S2:IRCC-IRPA-s28",
+        "docs/LAW-SPEC.md#Case-4"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "700",
+        "prePrTempDaysIn5y": "800"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "700",
+        "prePrTempDaysIn5y": "800",
+        "prePrCreditTenths": "3650",
+        "prePrCreditCapped": true,
+        "prePrDaysLostToCap": "70",
+        "totalCitizenshipTenths": "10650",
+        "citizenshipEligible": false,
+        "citizenshipDaysRemainingTenths": "300",
+        "prObligationMet": false,
+        "prBufferDays": "-30",
+        "prDaysRemaining": "30"
+      },
+      "derivation": [
+        "LAW-SPEC Case 4: prPhysicalDaysIn5y = 700, prePrTempDaysIn5y = 800.",
+        "Raw pre-PR credit = 800 * 0.5 = 400.0 -> capped at 365.0 (3,650 tenths); 70 days above cap.",
+        "totalCitizenshipDays = 700 + 365 = 1,065.0 (10,650 tenths) < 1,095 -> citizenshipEligible = false, 30.0 d remaining.",
+        "PR obligation: 700 < 730 -> prObligationMet = false, buffer = -30, remaining = 30."
+      ]
+    },
+    {
+      "id": "CA-IRCC-CASE5-730-PR-0-PRE-PR-ONLY",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S2:IRCC-IRPA-s28",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "0"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "730",
+        "prePrTempDaysIn5y": "0",
+        "prePrCreditTenths": "0",
+        "prePrCreditCapped": false,
+        "prePrDaysLostToCap": "0",
+        "totalCitizenshipTenths": "7300",
+        "citizenshipEligible": false,
+        "citizenshipDaysRemainingTenths": "3650",
+        "prObligationMet": true,
+        "prBufferDays": "0",
+        "prDaysRemaining": "0"
+      },
+      "derivation": [
+        "LAW-SPEC Case 5: prPhysicalDaysIn5y = 730, prePrTempDaysIn5y = 0.",
+        "PR obligation: 730 >= 730 -> prObligationMet = true.",
+        "Citizenship: 730 + 0 = 730.0 < 1,095.0 -> citizenshipEligible = false, 365.0 d (3,650 tenths) remaining."
+      ]
+    },
+    {
+      "id": "CA-IRCC-ODD-PRE-PR-HALF-DAY",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "729",
+        "prePrTempDaysIn5y": "729"
+      },
+      "expected": {
+        "prePrCreditTenths": "3645",
+        "prePrCreditCapped": false,
+        "totalCitizenshipTenths": "10935",
+        "citizenshipEligible": false,
+        "citizenshipDaysRemainingTenths": "15",
+        "prObligationMet": false,
+        "prBufferDays": "-1",
+        "prDaysRemaining": "1"
+      },
+      "derivation": [
+        "Odd pre-PR day count 729 * 0.5 = 364.5 exact (3,645 tenths, no rounding).",
+        "totalCitizenshipDays = 729.0 + 364.5 = 1,093.5 (10,935 tenths), short by 1.5 days (15 tenths).",
+        "PR days 729 < 730 -> prObligationMet = false, 1 day remaining."
+      ]
+    },
+    {
+      "id": "CA-IRCC-DOUBLE-LEAP-1827-DAYS",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "ca-ircc-2017-c6",
+      "evaluationDate": "2025-01-01",
+      "sourceRefs": [
+        "S1:IRCC-Citizenship-Act-s5(1)(c)",
+        "S2:IRCC-IRPA-s28",
+        "docs/review.local/CODEX-REVIEW.md#08"
+      ],
+      "input": {
+        "prPhysicalDaysIn5y": "1827",
+        "prePrTempDaysIn5y": "0"
+      },
+      "expected": {
+        "prPhysicalDaysIn5y": "1827",
+        "totalCitizenshipTenths": "18270",
+        "citizenshipEligible": true,
+        "prObligationMet": true,
+        "prBufferDays": "1097",
+        "prDaysRemaining": "0"
+      },
+      "derivation": [
+        "5-year window 2020-01-01 to 2024-12-31 includes both leap days 2020-02-29 and 2024-02-29: 366+365+365+365+366 = 1,827 days.",
+        "Continuous PR presence yields 1,827 days -> PR buffer = 1,827 - 730 = 1,097 days, citizenship eligible = true."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "CA-IRCC-DAYS-001: Whole non-negative calendar days 0..1827 rejecting fractions, negatives, and grouping commas",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "1827",
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "extra": [
+        [
+          "730",
+          730
+        ],
+        [
+          "1095",
+          1095
+        ],
+        [
+          "1826",
+          1826
+        ],
+        [
+          "1827",
+          1827
+        ],
+        [
+          "1828",
+          null
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "prDaysField": {
+        "basis": "CA-IRCC-FIELD-PR-001: Invalid PR day counts retract totalCitizenshipTenths and recover cleanly",
+        "field": "prPhysicalDaysIn5y",
+        "outputId": "totalCitizenshipTenths",
+        "evaluationDate": "2026-12-31",
+        "valid": [
+          "730",
+          10950
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "1828",
+            null
+          ],
+          [
+            "0",
+            3650
+          ],
+          [
+            "730",
+            10950
+          ]
+        ]
+      },
+      "prePrDaysField": {
+        "basis": "CA-IRCC-FIELD-PREPR-001: Invalid pre-PR day counts retract prePrCreditTenths and recover cleanly",
+        "field": "prePrTempDaysIn5y",
+        "outputId": "prePrCreditTenths",
+        "evaluationDate": "2026-12-31",
+        "valid": [
+          "730",
+          3650
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "729.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "1828",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "101",
+            505
+          ],
+          [
+            "730",
+            3650
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "prObligation730Boundary": {
+        "basis": "IRPA-S28-730-THRESHOLD: PR residency obligation requires >= 730 days in 5-year window",
+        "field": "prPhysicalDaysIn5y",
+        "outputId": "prObligationMet",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          "729",
+          false
+        ],
+        "at": [
+          "730",
+          true
+        ],
+        "after": [
+          "731",
+          true
+        ]
+      },
+      "prePrCreditCap730Boundary": {
+        "basis": "CITIZENSHIP-ACT-365-CAP: Pre-PR 0.5x credit caps strictly at 365.0 days (730 physical days)",
+        "field": "prePrTempDaysIn5y",
+        "outputId": "prePrCreditTenths",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          "729",
+          3645
+        ],
+        "at": [
+          "730",
+          3650
+        ],
+        "after": [
+          "731",
+          3650
+        ]
+      },
+      "citizenship1095Boundary": {
+        "basis": "CITIZENSHIP-ACT-1095-THRESHOLD: With max 365.0 pre-PR credit, eligibility requires >= 730 PR days (total >= 1,095.0)",
+        "field": "prPhysicalDaysIn5y",
+        "outputId": "citizenshipEligible",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          {
+            "prPhysicalDaysIn5y": "729",
+            "prePrTempDaysIn5y": "730"
+          },
+          false
+        ],
+        "at": [
+          {
+            "prPhysicalDaysIn5y": "730",
+            "prePrTempDaysIn5y": "730"
+          },
+          true
+        ],
+        "after": [
+          {
+            "prPhysicalDaysIn5y": "731",
+            "prePrTempDaysIn5y": "730"
+          },
+          true
+        ]
+      },
+      "doubleLeap1827Boundary": {
+        "basis": "CA-IRCC-DOUBLE-LEAP-1827: 5-year window spanning 2020 and 2024 leap days allows 1,827 days and rejects 1,828",
+        "field": "prPhysicalDaysIn5y",
+        "outputId": "prPhysicalDaysIn5y",
+        "evaluationDate": "2025-01-01",
+        "before": [
+          "1826",
+          1826
+        ],
+        "at": [
+          "1827",
+          1827
+        ],
+        "after": [
+          "1828",
+          null
+        ]
+      }
+    }
+  }
+}

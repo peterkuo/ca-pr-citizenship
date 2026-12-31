@@ -1,29 +1,41 @@
 // Pure IRCC PR Residency Obligation (IRPA s. 28) & Citizenship Physical Presence (s. 5(1)(c)) engine.
-// Works identically in browser (global CaCalc) and Node tests (CommonJS / vm).
+// Delegates statutory day-threshold & pre-PR credit calculation to the single authoritative
+// calculator-kit engine (calc-kit.js + calc-descriptor.js), while preserving full calendar
+// trip interval merging, leap-year clamping, rolling 5-year windows, and forward eligibility projection.
 (function (root) {
   'use strict';
 
+  const CK = (typeof module !== 'undefined' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module !== 'undefined' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
+
+  if (!CK || !DESC) {
+    throw new Error('ca-pr-citizenship: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
+  }
+
+  const engine = CK.createCalculatorEngine(DESC);
+  const LAW_META = Object.freeze({ ...DESC.LAW_META });
+
   const MS_PER_DAY = 86400000;
-  const PR_TARGET_DAYS = 730;
-  const CITIZENSHIP_TARGET_DAYS = 1095;
-  const PRE_PR_MAX_CREDIT = 365;
-  const PRE_PR_WEIGHT = 0.5;
+  const PR_TARGET_DAYS = Number(DESC.params.caIrcc2017.prTargetDays);
+  const CITIZENSHIP_TARGET_DAYS = Number(DESC.params.caIrcc2017.citizenshipTargetTenths) / 10;
+  const PRE_PR_MAX_CREDIT = Number(DESC.params.caIrcc2017.prePrCreditCapTenths) / 10;
+  const PRE_PR_WEIGHT_TENTHS = Number(DESC.params.caIrcc2017.prePrWeightTenths);
+  const PRE_PR_CAP_TENTHS = Number(DESC.params.caIrcc2017.prePrCreditCapTenths);
+  const CITIZENSHIP_TARGET_TENTHS = Number(DESC.params.caIrcc2017.citizenshipTargetTenths);
   const MAX_SIMULATION_DAYS = 2200; // ~6 years forward projection
 
   function daysInMonth(year, month) {
     return new Date(Date.UTC(year, month, 0)).getUTCDate();
   }
 
-  /** Parse YYYY-MM-DD strictly into integer UTC day index, or null if invalid. */
+  /** Parse YYYY-MM-DD strictly into integer UTC day index (1900..9999), or null if invalid. */
   function parseIsoDate(str) {
-    if (typeof str !== 'string') return null;
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
-    if (!m) return null;
-    const y = Number(m[1]);
-    const mo = Number(m[2]);
-    const d = Number(m[3]);
-    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null;
-    return Math.floor(Date.UTC(y, mo - 1, d) / MS_PER_DAY);
+    const parsed = CK.parseStrictIsoDate(str);
+    return parsed.status === 'ok' ? parsed.value.dayIndex : null;
   }
 
   /** Convert integer UTC day index back to YYYY-MM-DD. */
@@ -51,6 +63,46 @@
     const mo = dt.getUTCMonth() + 1;
     const d = Math.min(dt.getUTCDate(), daysInMonth(y, mo));
     return Math.floor(Date.UTC(y, mo - 1, d) / MS_PER_DAY);
+  }
+
+  /** Check whether LAW_META.reviewDue has passed (stays open for calculation with low-key banner). */
+  function checkReviewDue(now = new Date()) {
+    return CK.checkLawReviewDue(LAW_META, now);
+  }
+
+  /** Direct gateway to the deterministic calculator-kit statutory engine. */
+  function evaluateStatutoryCounts(prPhysicalDaysIn5y, prePrTempDaysIn5y, evaluationDate) {
+    const evalDate = parseIsoDate(evaluationDate) !== null ? evaluationDate : todayIsoDate();
+    const res = engine.evaluate(
+      {
+        prPhysicalDaysIn5y: String(prPhysicalDaysIn5y),
+        prePrTempDaysIn5y: String(prePrTempDaysIn5y)
+      },
+      { evaluationDate: evalDate }
+    );
+    if (!res.actionsAllowed) {
+      return { ok: false, status: res.status, reason: res.reason, errorField: res.errorField };
+    }
+    const o = res.snapshot.outputs;
+    return {
+      ok: true,
+      ruleSetId: res.snapshot.ruleSetId,
+      evaluationDate: res.snapshot.evaluationDate,
+      prPhysicalDaysIn5y: Number(o.prPhysicalDaysIn5y),
+      prePrTempDaysIn5y: Number(o.prePrTempDaysIn5y),
+      prePrCreditTenths: Number(o.prePrCreditTenths),
+      prePrCredit: Number(o.prePrCreditTenths) / 10,
+      prePrCreditCapped: Boolean(o.prePrCreditCapped),
+      prePrDaysLostToCap: Number(o.prePrDaysLostToCap),
+      totalCitizenshipTenths: Number(o.totalCitizenshipTenths),
+      totalCitizenshipDays: Number(o.totalCitizenshipTenths) / 10,
+      citizenshipEligible: Boolean(o.citizenshipEligible),
+      citizenshipDaysRemainingTenths: Number(o.citizenshipDaysRemainingTenths),
+      citizenshipDaysRemaining: Number(o.citizenshipDaysRemainingTenths) / 10,
+      prObligationMet: Boolean(o.prObligationMet),
+      prBufferDays: Number(o.prBufferDays),
+      prDaysRemaining: Number(o.prDaysRemaining)
+    };
   }
 
   /**
@@ -87,6 +139,12 @@
     return merged;
   }
 
+  function totalMergedDays(merged) {
+    let total = 0;
+    for (const iv of merged) total += iv.end - iv.start + 1;
+    return total;
+  }
+
   /** Count absent days overlapping [rangeStart, rangeEnd] inclusive. */
   function countAbsentInRange(merged, rangeStart, rangeEnd) {
     if (rangeStart > rangeEnd) return 0;
@@ -106,11 +164,53 @@
     return iv ? iv.end - iv.start + 1 : 0;
   }
 
+  /** Compute exact incremental absent days and merged overlap when adding a trip (CA-PR-CITIZENSHIP-P2-001). */
+  function tripOverlapReport(existingTrips, newTrip, asOfIso) {
+    const asOfDay = parseIsoDate(asOfIso);
+    const rawAbsentDays = tripAbsentDays(newTrip, asOfIso);
+    if (rawAbsentDays === 0) {
+      return { rawAbsentDays: 0, addedAbsentDays: 0, overlapDays: 0, exactDuplicate: false };
+    }
+    const baseTrips = Array.isArray(existingTrips) ? existingTrips : [];
+    const exactDuplicate = baseTrips.some(t =>
+      t?.depart === newTrip?.depart &&
+      Boolean(t?.ongoing) === Boolean(newTrip?.ongoing) &&
+      (Boolean(newTrip?.ongoing) || t?.return === newTrip?.return)
+    );
+    const beforeDays = totalMergedDays(mergeAbsenceIntervals(baseTrips, asOfDay));
+    const afterDays = totalMergedDays(mergeAbsenceIntervals([...baseTrips, newTrip], asOfDay));
+    const addedAbsentDays = Math.max(0, afterDays - beforeDays);
+    const overlapDays = Math.max(0, rawAbsentDays - addedAbsentDays);
+    return { rawAbsentDays, addedAbsentDays, overlapDays, exactDuplicate };
+  }
+
+  /** Serialize trips as RFC 4180 CSV with UTF-8 BOM and formula-injection escaping (R190). */
+  function formatCsv(trips, asOfIso) {
+    const rows = [['depart_date', 'return_date', 'ongoing', 'absent_days', 'note']];
+    const sorted = [...(Array.isArray(trips) ? trips : [])].sort((a, b) => a.depart.localeCompare(b.depart));
+    for (const trip of sorted) {
+      const days = tripAbsentDays(trip, asOfIso);
+      rows.push([
+        { kind: 'text', value: trip.depart },
+        { kind: 'text', value: trip.ongoing ? '' : trip.return },
+        { kind: 'text', value: trip.ongoing ? 'yes' : 'no' },
+        { kind: 'validated-number', minor: BigInt(days), digits: 0 },
+        { kind: 'text', value: trip.note || '' }
+      ]);
+    }
+    return CK.serializeCsvWithBom(rows) + '\n';
+  }
+
   /** Compute PR residency obligation (730 days in 5-year rolling or initial 5-year window). */
   function computePrStatus(prDay, asOfDay, mergedAbsences) {
     if (prDay === null) return { status: 'needs-pr-date' };
+    const asOfIso = formatIsoDate(asOfDay);
     if (asOfDay < prDay) {
-      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: formatIsoDate(asOfDay) };
+      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: asOfIso };
+    }
+    const minRuleDay = parseIsoDate(LAW_META.effectiveFrom);
+    if (minRuleDay !== null && asOfDay < minRuleDay) {
+      return { status: 'before-rule-window', effectiveFrom: LAW_META.effectiveFrom, asOfDate: asOfIso };
     }
 
     const fiveYearMark = addYearsDay(prDay, 5);
@@ -122,34 +222,36 @@
       const windowDays = winEnd - winStart + 1;
       const absentDays = countAbsentInRange(mergedAbsences, winStart, winEnd);
       const daysInCanada = windowDays - absentDays;
-      const bufferDays = daysInCanada - PR_TARGET_DAYS;
-      const status = daysInCanada >= PR_TARGET_DAYS ? 'met' : 'below';
+      const kit = evaluateStatutoryCounts(daysInCanada, 0, asOfIso);
+      if (!kit.ok) return { status: 'before-rule-window', effectiveFrom: LAW_META.effectiveFrom, asOfDate: asOfIso };
       return {
-        status,
+        status: kit.prObligationMet ? 'met' : 'below',
         mode: 'rolling',
-        daysInCanada,
+        daysInCanada: kit.prPhysicalDaysIn5y,
         targetDays: PR_TARGET_DAYS,
         windowStart: formatIsoDate(winStart),
         windowEnd: formatIsoDate(winEnd),
         windowDays,
         absentDays,
-        bufferDays,
-        deficitDays: Math.max(0, PR_TARGET_DAYS - daysInCanada)
+        bufferDays: kit.prBufferDays,
+        deficitDays: kit.prDaysRemaining
       };
     }
 
     const elapsedDays = Math.max(0, asOfDay - prDay);
     const absentSoFar = countAbsentInRange(mergedAbsences, prDay, asOfDay - 1);
     const daysInCanada = elapsedDays - absentSoFar;
+    const kit = evaluateStatutoryCounts(daysInCanada, 0, asOfIso);
+    if (!kit.ok) return { status: 'before-rule-window', effectiveFrom: LAW_META.effectiveFrom, asOfDate: asOfIso };
     const remainingDays = Math.max(0, fiveYearMark - asOfDay);
     const futureBookedAbsences = countAbsentInRange(mergedAbsences, asOfDay, fiveYearMark - 1);
     const maxAchievableIfStay = daysInCanada + remainingDays;
     const maxAchievablePlanned = maxAchievableIfStay - futureBookedAbsences;
     const remainingAbsenceAllowance = Math.max(0, maxAchievableIfStay - PR_TARGET_DAYS);
-    const daysNeeded = Math.max(0, PR_TARGET_DAYS - daysInCanada);
+    const daysNeeded = kit.prDaysRemaining;
 
     let status;
-    if (daysInCanada >= PR_TARGET_DAYS) status = 'met';
+    if (kit.prObligationMet) status = 'met';
     else if (maxAchievableIfStay < PR_TARGET_DAYS) status = 'below';
     else if (remainingAbsenceAllowance < 30 || maxAchievablePlanned < PR_TARGET_DAYS) status = 'at-risk';
     else status = 'on-track';
@@ -157,7 +259,7 @@
     return {
       status,
       mode: 'initial',
-      daysInCanada,
+      daysInCanada: kit.prPhysicalDaysIn5y,
       targetDays: PR_TARGET_DAYS,
       windowStart: formatIsoDate(prDay),
       windowEnd: formatIsoDate(fiveYearMark - 1),
@@ -171,8 +273,8 @@
     };
   }
 
-  /** Compute citizenship physical presence (1,095 days in 5-year lookback prior to asOfDay). */
-  function computeCitizenshipAt(prDay, prePrDay, asOfDay, mergedAbsences) {
+  /** Fast exact integer-tenth pre-computation for forward daily projection (verified with engine.evaluate at boundary). */
+  function rawCitizenshipCountsAt(prDay, prePrDay, asOfDay, mergedAbsences) {
     const winStart = addYearsDay(asOfDay, -5);
     const winEnd = asOfDay - 1;
     const windowDays = winEnd - winStart + 1;
@@ -184,7 +286,6 @@
 
     let prePrPhysicalDays = 0;
     let prePrAbsent = 0;
-    let prePrCredit = 0;
     if (prePrDay !== null && prePrDay < prDay) {
       const preStart = Math.max(winStart, prePrDay);
       const preEnd = Math.min(winEnd, prDay - 1);
@@ -192,50 +293,79 @@
         const preTotal = preEnd - preStart + 1;
         prePrAbsent = countAbsentInRange(mergedAbsences, preStart, preEnd);
         prePrPhysicalDays = preTotal - prePrAbsent;
-        prePrCredit = Math.min(PRE_PR_MAX_CREDIT, prePrPhysicalDays * PRE_PR_WEIGHT);
       }
     }
 
-    const totalDays = postPrDays + prePrCredit;
+    const totalTenths = postPrDays * 10 + Math.min(PRE_PR_CAP_TENTHS, prePrPhysicalDays * PRE_PR_WEIGHT_TENTHS);
     return {
-      totalDays,
+      winStart,
+      winEnd,
+      windowDays,
       postPrDays,
       prePrPhysicalDays,
-      prePrCredit,
       absentDays: postAbsent + prePrAbsent,
-      windowStart: formatIsoDate(winStart),
-      windowEnd: formatIsoDate(winEnd),
-      windowDays
+      totalTenths
+    };
+  }
+
+  /** Compute citizenship physical presence (1,095 days in 5-year lookback prior to asOfDay) via calculator-kit. */
+  function computeCitizenshipAt(prDay, prePrDay, asOfDay, mergedAbsences) {
+    const raw = rawCitizenshipCountsAt(prDay, prePrDay, asOfDay, mergedAbsences);
+    const kit = evaluateStatutoryCounts(raw.postPrDays, raw.prePrPhysicalDays, formatIsoDate(asOfDay));
+    if (!kit.ok) return null;
+    return {
+      totalDays: kit.totalCitizenshipDays,
+      postPrDays: kit.prPhysicalDaysIn5y,
+      prePrPhysicalDays: kit.prePrTempDaysIn5y,
+      prePrCredit: kit.prePrCredit,
+      prePrCreditCapped: kit.prePrCreditCapped,
+      eligible: kit.citizenshipEligible,
+      daysRemaining: kit.citizenshipDaysRemaining,
+      absentDays: raw.absentDays,
+      windowStart: formatIsoDate(raw.winStart),
+      windowEnd: formatIsoDate(raw.winEnd),
+      windowDays: raw.windowDays
     };
   }
 
   function computeCitizenshipStatus(prDay, prePrDay, asOfDay, trips) {
     if (prDay === null) return { status: 'needs-pr-date' };
+    const asOfIso = formatIsoDate(asOfDay);
     if (asOfDay < prDay) {
-      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: formatIsoDate(asOfDay) };
+      return { status: 'not-pr-yet', prDate: formatIsoDate(prDay), asOfDate: asOfIso };
+    }
+    const minRuleDay = parseIsoDate(LAW_META.effectiveFrom);
+    if (minRuleDay !== null && asOfDay < minRuleDay) {
+      return { status: 'before-rule-window', effectiveFrom: LAW_META.effectiveFrom, asOfDate: asOfIso };
     }
 
     const mergedAtAsOf = mergeAbsenceIntervals(trips, asOfDay);
     const current = computeCitizenshipAt(prDay, prePrDay, asOfDay, mergedAtAsOf);
-    const eligible = current.totalDays >= CITIZENSHIP_TARGET_DAYS;
+    if (!current) {
+      return { status: 'before-rule-window', effectiveFrom: LAW_META.effectiveFrom, asOfDate: asOfIso };
+    }
+    const { eligible, daysRemaining, ...currentFields } = current;
 
     let earliestEligibleDate = null;
     let daysUntilEligible = 0;
     if (eligible) {
-      earliestEligibleDate = formatIsoDate(asOfDay);
+      earliestEligibleDate = asOfIso;
     } else {
-      // Ongoing trips shouldn't block future projection once user returns today, or assume return on asOfDay if ongoing?
       // If a trip is marked ongoing, project assuming continuous presence starting from asOfDay + 1.
       const projectionTrips = (Array.isArray(trips) ? trips : []).map(t =>
         t?.ongoing ? { depart: t.depart, return: formatIsoDate(asOfDay + 1), ongoing: false } : t
       );
       const mergedFuture = mergeAbsenceIntervals(projectionTrips, asOfDay + MAX_SIMULATION_DAYS);
       for (let d = asOfDay + 1; d <= asOfDay + MAX_SIMULATION_DAYS; d++) {
-        const res = computeCitizenshipAt(prDay, prePrDay, d, mergedFuture);
-        if (res.totalDays >= CITIZENSHIP_TARGET_DAYS) {
-          earliestEligibleDate = formatIsoDate(d);
-          daysUntilEligible = d - asOfDay;
-          break;
+        const probe = rawCitizenshipCountsAt(prDay, prePrDay, d, mergedFuture);
+        if (probe.totalTenths >= CITIZENSHIP_TARGET_TENTHS) {
+          // Confirm candidate day through authoritative calculator-kit engine
+          const verified = evaluateStatutoryCounts(probe.postPrDays, probe.prePrPhysicalDays, formatIsoDate(d));
+          if (verified.ok && verified.citizenshipEligible) {
+            earliestEligibleDate = formatIsoDate(d);
+            daysUntilEligible = d - asOfDay;
+            break;
+          }
         }
       }
     }
@@ -243,8 +373,8 @@
     return {
       status: eligible ? 'eligible' : 'in-progress',
       targetDays: CITIZENSHIP_TARGET_DAYS,
-      ...current,
-      daysRemaining: Math.max(0, CITIZENSHIP_TARGET_DAYS - current.totalDays),
+      ...currentFields,
+      daysRemaining,
       earliestEligibleDate,
       daysUntilEligible
     };
@@ -272,14 +402,19 @@
   }
 
   const api = {
+    LAW_META,
     PR_TARGET_DAYS,
     CITIZENSHIP_TARGET_DAYS,
     PRE_PR_MAX_CREDIT,
+    checkReviewDue,
+    evaluateStatutoryCounts,
     parseIsoDate,
     formatIsoDate,
     todayIsoDate,
     addYearsDay,
     tripAbsentDays,
+    tripOverlapReport,
+    formatCsv,
     mergeAbsenceIntervals,
     countAbsentInRange,
     calculateSummary

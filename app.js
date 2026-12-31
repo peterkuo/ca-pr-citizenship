@@ -4,6 +4,17 @@ const el = id => document.getElementById(id);
 const langStorageKey = 'ca-pr-citizenship.language';
 const dataStorageKey = 'ca-pr-citizenship.data';
 const SCHEMA_VERSION = 1;
+const LAW_META = Object.freeze({
+  region: CaCalc.LAW_META.region,
+  taxYear: CaCalc.LAW_META.taxYear,
+  effectiveFrom: CaCalc.LAW_META.effectiveFrom,
+  effectiveTo: CaCalc.LAW_META.effectiveTo,
+  reviewDue: CaCalc.LAW_META.reviewDue,
+  authority: CaCalc.LAW_META.authority,
+  officialUrl: CaCalc.LAW_META.officialUrl,
+  timeZone: CaCalc.LAW_META.timeZone
+});
+let readOnlyFutureSchema = false;
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
@@ -103,7 +114,10 @@ window.addEventListener('languagechange', () => {
     renderAll();
   }
 });
-el('help').onclick = () => dialog.showModal();
+el('help').onclick = () => {
+  hideToast();
+  dialog.showModal();
+};
 translate();
 
 // Escape-hatch for unexpected runtime issues so the user never faces a dead screen.
@@ -148,6 +162,10 @@ function loadState() {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return fallback;
+    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > SCHEMA_VERSION) {
+      readOnlyFutureSchema = true;
+      return fallback;
+    }
     const prDate = typeof parsed.prDate === 'string' && CaCalc.parseIsoDate(parsed.prDate) !== null ? parsed.prDate : '';
     const prePrDate = typeof parsed.prePrDate === 'string' && CaCalc.parseIsoDate(parsed.prePrDate) !== null ? parsed.prePrDate : '';
     const asOfDate = typeof parsed.asOfDate === 'string' && CaCalc.parseIsoDate(parsed.asOfDate) !== null
@@ -163,6 +181,10 @@ function loadState() {
 let state = loadState();
 
 function saveState() {
+  if (readOnlyFutureSchema) {
+    showToast(currentLang() === 'fr' ? 'Format plus récent conservé sans écrasement.' : 'Newer saved data preserved without overwriting.', 2800);
+    return;
+  }
   try {
     localStorage.setItem(dataStorageKey, JSON.stringify(state));
   } catch {
@@ -209,6 +231,21 @@ function renderPrCard(res, fr) {
       ? `Date RP (${res.prDate}) postérieure à la date de référence (${res.asOfDate}).`
       : `PR date (${res.prDate}) is after as-of date (${res.asOfDate}).`;
     d2.textContent = '';
+    return;
+  }
+
+  if (res.status === 'before-rule-window') {
+    pill.textContent = t.statusBeforeRuleWindow;
+    pill.dataset.state = 'warn';
+    out.textContent = '—';
+    bar.style.width = '0%';
+    bar.dataset.state = 'warn';
+    d1.textContent = fr
+      ? `La date de référence (${res.asOfDate}) est antérieure à la règle en vigueur (${res.effectiveFrom}).`
+      : `As-of date (${res.asOfDate}) is before the active rule window (${res.effectiveFrom}).`;
+    d2.textContent = fr
+      ? 'Sélectionnez une date à compter du 2017-10-11.'
+      : 'Choose a date on or after 2017-10-11.';
     return;
   }
 
@@ -285,6 +322,19 @@ function renderCitizenshipCard(res, fr, prePrIgnored) {
     bar.style.width = '0%';
     bar.dataset.state = 'warn';
     d1.textContent = fr ? 'Vous devez être RP à la date de demande.' : 'Must hold PR status on the application date.';
+    d2.textContent = '';
+    return;
+  }
+
+  if (res.status === 'before-rule-window') {
+    pill.textContent = t.statusBeforeRuleWindow;
+    pill.dataset.state = 'warn';
+    out.textContent = '—';
+    bar.style.width = '0%';
+    bar.dataset.state = 'warn';
+    d1.textContent = fr
+      ? `Règle des 1 095 jours (projet de loi C-6) en vigueur à partir du ${res.effectiveFrom}.`
+      : `1,095-day rule (Bill C-6) applies from ${res.effectiveFrom} onward.`;
     d2.textContent = '';
     return;
   }
@@ -383,12 +433,29 @@ function renderTrips(asOfDate, fr) {
   }
 }
 
+function renderLawReviewBanner() {
+  const banner = el('lawReviewBanner');
+  if (!banner) return;
+  const review = CaCalc.checkReviewDue(new Date());
+  if (!review || !review.due) {
+    banner.hidden = true;
+    banner.textContent = '';
+    return;
+  }
+  const t = messages[currentLang()];
+  banner.textContent = (t.lawReviewWarning || '')
+    .replace('{date}', LAW_META.reviewDue)
+    .replace('{authority}', LAW_META.authority);
+  banner.hidden = false;
+}
+
 function renderAll() {
   const fr = currentLang() === 'fr';
   el('prDate').value = state.prDate;
   el('prePrDate').value = state.prePrDate;
   el('asOfDate').value = state.asOfDate;
   el('resetToday').disabled = state.asOfDate === CaCalc.todayIsoDate();
+  renderLawReviewBanner();
 
   const summary = CaCalc.calculateSummary(state);
   renderPrCard(summary.pr, fr);
@@ -486,13 +553,15 @@ el('tripForm').onsubmit = e => {
   }
 
   showTripError('');
-  state.trips.push({
+  const newTrip = {
     id: 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
     depart,
     return: ongoing ? '' : ret,
     ongoing,
     note
-  });
+  };
+  const overlap = CaCalc.tripOverlapReport(state.trips, newTrip, state.asOfDate);
+  state.trips.push(newTrip);
   saveState();
   el('tripDepart').value = '';
   el('tripReturn').value = '';
@@ -500,7 +569,17 @@ el('tripForm').onsubmit = e => {
   el('tripOngoing').checked = false;
   el('tripNote').value = '';
   renderAll();
-  showToast(fr ? 'Séjour ajouté' : 'Trip added');
+  if (overlap.exactDuplicate || (overlap.rawAbsentDays > 0 && overlap.addedAbsentDays === 0)) {
+    showToast(fr
+      ? `Séjour déjà couvert (${fmtNum(overlap.overlapDays)} j fusionnés) · 0 jour supplémentaire déduit`
+      : `Trip added · ${fmtNum(overlap.overlapDays)} d overlap merged · 0 additional days deducted`, 3200);
+  } else if (overlap.overlapDays > 0) {
+    showToast(fr
+      ? `Séjour ajouté · ${fmtNum(overlap.overlapDays)} j déjà comptés fusionnés · +${fmtNum(overlap.addedAbsentDays)} j abs.`
+      : `Trip added · ${fmtNum(overlap.overlapDays)} overlap d merged · +${fmtNum(overlap.addedAbsentDays)} absent d`, 3200);
+  } else {
+    showToast(fr ? 'Séjour ajouté' : 'Trip added');
+  }
 };
 
 el('loadSample').onclick = () => {
@@ -563,20 +642,8 @@ function triggerTextDownload(filename, text, mime) {
 
 el('exportCsv').onclick = () => {
   if (!state.trips.length) return;
-  const csvCell = val => '"' + String(val ?? '').replaceAll('"', '""') + '"';
-  const lines = ['depart_date,return_date,ongoing,absent_days,note'];
-  const sorted = [...state.trips].sort((a, b) => a.depart.localeCompare(b.depart));
-  for (const trip of sorted) {
-    const days = CaCalc.tripAbsentDays(trip, state.asOfDate);
-    lines.push([
-      csvCell(trip.depart),
-      csvCell(trip.ongoing ? '' : trip.return),
-      csvCell(trip.ongoing ? 'yes' : 'no'),
-      csvCell(days),
-      csvCell(trip.note)
-    ].join(','));
-  }
-  triggerTextDownload('canada-trips-' + state.asOfDate + '.csv', lines.join('\n') + '\n', 'text/csv;charset=utf-8');
+  const csvContent = CaCalc.formatCsv(state.trips, state.asOfDate);
+  triggerTextDownload('canada-trips-' + state.asOfDate + '.csv', csvContent, 'text/csv;charset=utf-8');
   showToast(currentLang() === 'fr' ? 'CSV exporté' : 'CSV exported');
 };
 
@@ -627,9 +694,9 @@ el('shareTool').onclick = async () => {
       if (err?.name === 'AbortError') return;
     }
   }
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  if (navigator.clipboard?.writeText || typeof document.execCommand === 'function') {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await copyTextWithFallback(shareUrl);
       showToast(fr ? 'Lien copié' : 'Tool link copied');
       return;
     } catch {}
@@ -638,3 +705,24 @@ el('shareTool').onclick = async () => {
 };
 
 renderAll();
+
+async function copyTextWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch (error) {
+    const focus = document.activeElement;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    try {
+      (document.querySelector('dialog:modal') || document.body).append(field);
+      field.select();
+      if (!document.execCommand('copy')) throw error;
+    } finally {
+      field.remove();
+      focus?.focus({ preventScroll: true });
+    }
+  }
+}
